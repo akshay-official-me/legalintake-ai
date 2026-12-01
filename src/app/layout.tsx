@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { Young_Serif, Figtree, Red_Hat_Mono } from "next/font/google";
+import { AISettingsProvider } from "@/lib/ai-settings";
+import { themeInitScript } from "@/components/kit/theme-toggle";
+import "./globals.css";
+
+// next/font fetches these free fonts at build time and self-hosts them: no CDN request at runtime.
+const sans = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
+const display = Young_Serif({ variable: "--font-young", subsets: ["latin"], weight: "400" });
+const mono = Red_Hat_Mono({ variable: "--font-redhat-mono", subsets: ["latin"], weight: ["400", "500"] });
+
+export const metadata: Metadata = {
+  title: "LegalIntake AI: conflict check, deadline triage and attorney approval (demo)",
+  description: "Portfolio demo for a fictional law firm: structured intake, conflict check against a sample client list, deadline triage, a memo draft and an attorney approval gate. Not legal advice. Sample data, bring your own key.",
+  icons: { icon: "/icon.svg" },
+};
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
+      <body className="flex min-h-full flex-col"><AISettingsProvider>{children}</AISettingsProvider></body>
+    </html>
+  );
+}

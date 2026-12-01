@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* LegalIntake identity: cool chancery white and ink, one cobalt. Square corners, hairline rules, a serif for headlines, a case-file motif. Dark is its own deep-midnight design, not an inversion. */
+:root {
+  --background: #f4f6fb; --foreground: #0e1430; --muted: #e4e8f4; --muted-foreground: #475070;
+  --card: #ffffff; --border: #c9cfe3; --primary: #2243b6; --primary-foreground: #ffffff;
+  --accent: #0a6b86; --ring: #2243b6; --ok: #1b6a3d; --bad: #b01d2c; --warm: #8a5500;
+  --hero: #e8ecfa; --hero-line: #cdd5ef; --sheet: #fffefb;
+}
+.dark {
+  --background: #090d1c; --foreground: #e7eaf7; --muted: #141a33; --muted-foreground: #9aa4c8;
+  --card: #0e1327; --border: #252d4d; --primary: #9db2ff; --primary-foreground: #0a0f24;
+  --accent: #6ed0e8; --ring: #9db2ff; --ok: #6fe0a0; --bad: #ff8d98; --warm: #f0bd5a;
+  --hero: #111836; --hero-line: #1f2950; --sheet: #121830;
+}
+@theme inline {
+  --color-background: var(--background); --color-foreground: var(--foreground); --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card); --color-border: var(--border); --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent); --color-ring: var(--ring); --color-ok: var(--ok); --color-bad: var(--bad); --color-warm: var(--warm);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-young), Georgia, serif;
+  --font-mono: var(--font-redhat-mono), ui-monospace, monospace;
+}
+body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: 0; }
+h2 { font-size: 1.3rem; line-height: 1.2; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+button, a, input, textarea, select, summary { transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease, transform 160ms ease; }
+button:not(:disabled):active { transform: translateY(1px); }
+/* hero: blueprint grid in hairlines */
+.hero { background-color: var(--hero); background-image: linear-gradient(var(--hero-line) 1px, transparent 1px), linear-gradient(90deg, var(--hero-line) 1px, transparent 1px); background-size: 32px 32px; border: 1px solid var(--border); }
+.hero-panel { background: var(--card); border: 1px solid var(--border); }
+/* memo sheet: ruled margin like a typed memorandum */
+.sheet { background: var(--sheet); border: 1px solid var(--border); box-shadow: inset 3px 0 0 var(--primary), inset 5px 0 0 var(--sheet), inset 6px 0 0 var(--border); }
+.stamp { display: inline-flex; align-items: center; border: 1.5px solid currentColor; padding: 1px 7px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; border-radius: 2px; }
+@keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.rise { animation: rise 200ms ease-out both; }
+.meter { transform-origin: left; animation: grow 240ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
