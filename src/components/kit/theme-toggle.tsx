@@ -17,7 +17,7 @@ export function ThemeToggle() {
   };
   return (
     <button onClick={toggle} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={dark}
-      className="min-h-11 min-w-11 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:bg-muted">
+      className="min-h-11 min-w-11 rounded-sm border border-border bg-card px-3 py-2 text-sm hover:bg-muted">
       {dark ? <SunIcon /> : <MoonIcon />}
     </button>
   );

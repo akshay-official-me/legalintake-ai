@@ -13,7 +13,7 @@ const providers: { id: Provider; label: string }[] = [
 export function AIModePanel() {
   const s = useAISettings();
   return (
-    <section aria-labelledby="ai-mode-h" className="rounded-xl border border-border bg-card p-4">
+    <section aria-labelledby="ai-mode-h" className="rounded-sm border border-border bg-card p-4">
       <h2 id="ai-mode-h" className="text-sm font-semibold">AI mode</h2>
       <div role="radiogroup" aria-label="AI mode" className="mt-2 grid grid-cols-2 gap-2">
         {([["demo", "Demo mode"], ["byok", "Use my own key"]] as const).map(([id, label]) => (
