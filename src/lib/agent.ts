@@ -1,4 +1,4 @@
-import { FIRM, SAMPLE_TODAY, type Intake } from "./data";
+import { DEFAULT_RULES, FIRM, SAMPLE_TODAY, type Intake, type Rules } from "./data";
 import { checkConflicts, type ConflictResult } from "./conflicts";
 import { matterType, triage, type Triage } from "./triage";
 
@@ -31,13 +31,13 @@ const NEXT: Record<string, string> = {
   Standard: "Schedule a standard consultation. Send the document checklist.",
   Incomplete: "Ask the prospect for the missing details before an attorney spends time on it.",
 };
-export function buildMemo(i: Intake, summary: string, t: Triage, c: ConflictResult): string {
+export function buildMemo(i: Intake, summary: string, t: Triage, c: ConflictResult, partner = "the conflicts partner"): string {
   const mt = matterType(i.matterType);
   const conflict = c.hits.length === 0
     ? `Clear against the sample conflicts list (checked: ${c.checked.join("; ")}). A real check must search the firm's full records.`
     : `${c.level.toUpperCase()}\n${c.hits.map((h) => `- ${h.party} ~ ${h.entry.name} (${h.how}): ${h.reason}`).join("\n")}`;
   const next = c.level === "Hard"
-    ? "Do not proceed. Escalate to the conflicts partner. Any non-engagement letter is sent only after attorney approval."
+    ? `Do not proceed. Escalate to ${partner}. Any non-engagement letter is sent only after attorney approval.`
     : `${NEXT[t.tier]}${c.level === "Review" ? " Resolve the conflict question first." : ""}`;
   return [
     "MEMORANDUM (DRAFT FOR ATTORNEY REVIEW)",
@@ -64,12 +64,14 @@ export function buildMemo(i: Intake, summary: string, t: Triage, c: ConflictResu
   ].join("\n");
 }
 
-export async function runIntake(i: Intake, deps: Deps, mode: "demo" | "live"): Promise<Run> {
+export type Ctx = { rules?: Rules; partner?: string };
+/** Every check except the summary is rules. The summary is passed in, so a demo run can be built synchronously. */
+export function assemble(i: Intake, s: { text: string; source: "heuristic" | "llm" }, mode: "demo" | "live", ctx: Ctx = {}): Run {
+  const rules = ctx.rules ?? DEFAULT_RULES;
   const missing = missingFields(i);
-  const conflicts = checkConflicts(i);
-  const t = triage(i);
-  const s = await deps.summarize(i);
-  const memo = buildMemo(i, s.text, t, conflicts);
+  const conflicts = checkConflicts(i, rules.list, rules.maxEdits);
+  const t = triage(i, SAMPLE_TODAY, rules);
+  const memo = buildMemo(i, s.text, t, conflicts, ctx.partner || undefined);
   const steps: Step[] = [
     { n: 1, tool: "intake_check", source: "rules", input: `${i.id} · ${matterType(i.matterType)?.label}`, output: missing.length ? `Missing: ${missing.join("; ")}.` : "All key fields present." },
     { n: 2, tool: "conflict_check", source: "sample-data", input: conflicts.checked.join("; ") || "(no names)", output: conflicts.hits.length ? `${conflicts.level}: ${conflicts.hits.length} match(es) on the sample client list.` : "Clear on the sample client list." },
@@ -77,4 +79,16 @@ export async function runIntake(i: Intake, deps: Deps, mode: "demo" | "live"): P
     { n: 4, tool: "draft_memo", source: s.source, input: "intake + conflict + triage results", output: s.source === "llm" ? "Fact summary written by your model; every other section is rules." : "Fact summary is an excerpt of the intake text, not an LLM." },
   ];
   return { mode, triage: t, conflicts, memo, summary: s.text, summarySource: s.source, missing, steps };
+}
+export const demoRun = (i: Intake, ctx?: Ctx) => assemble(i, { text: excerptSummary(i), source: "heuristic" }, "demo", ctx);
+export const runIntake = async (i: Intake, deps: Deps, mode: "demo" | "live", ctx?: Ctx) => assemble(i, await deps.summarize(i), mode, ctx);
+
+export type Confidence = { level: "High" | "Medium" | "Low"; why: string };
+/** How much of the result rests on missing or uncertain input. A rule-based statement, not a probability. */
+export function confidenceOf(r: Run): Confidence {
+  const similar = r.conflicts.hits.some((h) => h.how === "similar");
+  if (r.triage.limitation === null || r.missing.includes("Opposing party")) return { level: "Low", why: "A date or the opposing party is missing, so a check could not run in full." };
+  if (similar) return { level: "Medium", why: "A conflict match rests on similar spelling: confirm the identity." };
+  if (r.missing.length) return { level: "Medium", why: "The enquiry is thin: ask for more detail." };
+  return { level: "High", why: "All key fields are present and every match is exact. This says nothing about legal merit." };
 }

@@ -31,10 +31,18 @@ export const CLIENTS: ClientEntry[] = [
   { name: "Marlow Dental Partners", role: "adverse", matter: "HP-24-0305 Referral fees", against: "Dr. Imara Okafor" },
 ];
 
+/** The parts of the checks a partner can change. Periods are illustrative, not law. */
+export type Rules = { periods: Record<MatterTypeId, number>; criticalDays: number; urgentDays: number; hearingCriticalDays: number; hearingUrgentDays: number; maxEdits: number; list: ClientEntry[] };
+export const DEFAULT_RULES: Rules = {
+  periods: Object.fromEntries(MATTER_TYPES.map((m) => [m.id, m.days])) as Record<MatterTypeId, number>,
+  criticalDays: 14, urgentDays: 60, hearingCriticalDays: 14, hearingUrgentDays: 45, maxEdits: 2, list: [],
+};
+
 export type Intake = {
   id: string; received: string; name: string; email: string; matterType: MatterTypeId;
   keyDate: string; adverse: string; description: string; hearingDate: string; safety: boolean; sample: boolean;
 };
+DEFAULT_RULES.list = CLIENTS;
 export const INTAKES: Intake[] = [
   { id: "S-01", received: "2026-12-01 07:40", name: "Joanna Reyes", email: "joanna.reyes@mailbox.example", matterType: "injury", keyDate: "2024-12-09", adverse: "Gannet Freight Services", hearingDate: "", safety: false, sample: true,
     description: "On 9 December 2024 a delivery lorry reversed into me in the car park of my workplace. I broke my wrist and was off work for eleven weeks. The driver's employer has stopped answering my emails. I have the hospital letters and a photo of the lorry's number plate." },

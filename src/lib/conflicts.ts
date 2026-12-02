@@ -14,11 +14,11 @@ export function levenshtein(a: string, b: string): number {
     dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return dp[a.length][b.length];
 }
-export function matchName(a: string, b: string): "exact" | "similar" | null {
+export function matchName(a: string, b: string, maxEdits = 2): "exact" | "similar" | null {
   const x = normalise(a), y = normalise(b);
   if (!x || !y) return null;
   if (x === y) return "exact";
-  if (Math.min(x.length, y.length) >= 6 && levenshtein(x, y) <= 2) return "similar";
+  if (Math.min(x.length, y.length) >= 6 && levenshtein(x, y) <= maxEdits) return "similar";
   const tx = x.split(" "), ty = y.split(" "), [s, l] = tx.length <= ty.length ? [tx, ty] : [ty, tx];
   return s.length >= 2 && s.every((t) => l.includes(t)) ? "similar" : null;
 }
@@ -26,17 +26,17 @@ export function matchName(a: string, b: string): "exact" | "similar" | null {
 export const splitParties = (s: string) => s.split(/[;\n]/).map((p) => p.trim()).filter(Boolean).slice(0, 8);
 
 const LEVEL_RANK = { Info: 0, Review: 1, Hard: 2 } as const;
-export function checkConflicts(i: { name: string; adverse: string }, list: ClientEntry[] = CLIENTS): ConflictResult {
+export function checkConflicts(i: { name: string; adverse: string }, list: ClientEntry[] = CLIENTS, maxEdits = 2): ConflictResult {
   const hits: Hit[] = [];
   const adverse = splitParties(i.adverse);
   for (const e of list) {
     for (const p of adverse) {
-      const how = matchName(p, e.name); if (!how) continue;
+      const how = matchName(p, e.name, maxEdits); if (!how) continue;
       if (e.role === "current") hits.push({ party: p, entry: e, how, level: "Hard", reason: `Adverse party is a current client (${e.matter}).` });
       else if (e.role === "former") hits.push({ party: p, entry: e, how, level: "Review", reason: `Adverse party is a former client (${e.matter}). Duty of confidentiality may apply.` });
       else hits.push({ party: p, entry: e, how, level: "Info", reason: `The firm already acts against this party for ${e.against} (${e.matter}). Not a conflict by itself.` });
     }
-    const how = matchName(i.name, e.name);
+    const how = matchName(i.name, e.name, maxEdits);
     if (how) {
       if (e.role === "adverse") hits.push({ party: i.name, entry: e, how, level: "Hard", reason: `The prospect matches a party the firm is adverse to for ${e.against} (${e.matter}).` });
       else hits.push({ party: i.name, entry: e, how, level: "Info", reason: `The prospect matches a ${e.role} client (${e.matter}): check for an existing matter.` });

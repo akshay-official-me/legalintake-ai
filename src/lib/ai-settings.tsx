@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { DEFAULT_MODELS, type LLMConfig, type Provider } from "./llm";
+import { useDb } from "./use-db";
 
 type Mode = "demo" | "byok";
 type Ctx = {
@@ -19,6 +20,14 @@ export function AISettingsProvider({ children }: { children: ReactNode }) {
   const [provider, setProviderRaw] = useState<Provider>("openai");
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState("");
+  // The key belongs to one session: sign-out, a switch of person or a reset forgets it, whichever screen caused it.
+  const [db] = useDb();
+  const session = db ? db.me : undefined;
+  const [owner, setOwner] = useState(session);
+  if (session !== undefined && session !== owner) {
+    setOwner(session);
+    if (owner) { setMode("demo"); setProviderRaw("openai"); setApiKey(""); setModel(""); }
+  }
   const setProvider = (p: Provider) => { setProviderRaw(p); setModel(""); };
   const value = useMemo<Ctx>(() => ({
     mode, setMode, provider, setProvider, apiKey, setApiKey, model, setModel,
