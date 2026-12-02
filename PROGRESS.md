@@ -6,5 +6,5 @@ Decisions: state is localStorage "legalintake:v2" (v1 removed); all changes go t
 QA round 2 (2 Dec): all 15 defects on 47cd6af addressed (now 66 unit tests, 30 browser + axe tests). #8: UI/UX and review quotes added, evidence thin. #14: not streamed, stated in app and README.
 #15 (hydration #418 on live /): landing made a client component; live loads 3/120 failed before, 0/250 after. Root cause not confirmed.
 QA round 3: archived matters take no decision (restore re-checks); undo of a reopen cannot revive a decision on changed checks; an opposing party with no letters or digits is Review "could not be checked" (applies when checks next run).
-Next: QA re-test.
+Next: nothing blocking; QA PASS on live 35b7e87 (1 low in QA.md: validate conflicts.unchecked in lib/db.ts).
 Unverified: BYOK against a real provider (mock only), Firefox/WebKit, Lighthouse, screen readers, real phone.

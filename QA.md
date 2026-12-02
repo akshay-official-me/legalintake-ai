@@ -1,4 +1,23 @@
-# QA: LegalIntake AI, live a686c84 (QA & Security Engineer, 2 Dec 2026)
+# QA: LegalIntake AI, live 35b7e87 (QA & Security Engineer, 2 Dec 2026)
+
+## Verdict: PASS. This replaces the a686c84 FAIL below.
+Design review: no generic AI look: **PASS** (carried over from a686c84; only an archived notice and an unchecked-name line changed, no new screenshots)
+
+## Checked on live
+- Archived-matter approval: **fixed**. Approve, Ask for more information and Decline are all disabled with a notice, also after reload; archiving in a second tab disables them and clears the date tick. Restore re-checks (Hard, approval blocked).
+- Other routes: Undo of Reopen restores the approval only when nothing changed; after a new conflict rule (archived or not) it leaves the matter undecided. Undo of Restore returns it to archived, gate disabled. Queue bulk bar and command palette offer no approve action.
+- "???" opposing party: **fixed**. "???" and "...; ---" give Review "could not be checked" (shown after reload, approval needs the tick); with a listed current client alongside it stays Hard.
+- Gates on a clean clone: lint, tsc, 66/66 unit, build, npm audit 0. Live browser tests 30/30, including axe.
+
+## Minor (not blocking)
+- Low: hand-damaged saved data where the new `conflicts.unchecked` field is not a list shows the "Something went wrong" screen. Needs edited browser storage. Fix: `src/lib/db.ts` run validator (line ~58), require `unchecked` to be absent or a list of strings.
+
+## Unverified
+Local browser tests not run this round (live only). Recovery from the damaged-data screen not tried. Real AI provider (mock only before), Firefox/Safari, real phone, Lighthouse, screen readers, full keyboard-only pass, print/PDF. Items already passed on a686c84 were not repeated by hand.
+
+---
+
+# Earlier report: live a686c84 (QA & Security Engineer, 2 Dec 2026)
 
 ## Verdict: FAIL (1 blocker). This replaces the 47cd6af FAIL below.
 Design review: no generic AI look: **PASS**
