@@ -7,4 +7,5 @@ QA round 2 (2 Dec): all 15 defects on 47cd6af addressed (now 66 unit tests, 30 b
 #15 (hydration #418 on live /): landing made a client component; live loads 3/120 failed before, 0/250 after. Root cause not confirmed.
 QA round 3: archived matters take no decision (restore re-checks); undo of a reopen cannot revive a decision on changed checks; an opposing party with no letters or digits is Review "could not be checked" (applies when checks next run).
 Next: nothing blocking; the QA low on 35b7e87 (damaged conflicts.unchecked) is fixed: such a matter is dropped like other damaged rows. 67 unit, 31 browser + axe.
-Unverified: BYOK against a real provider (mock only), Firefox/WebKit, Lighthouse, screen readers, real phone.
+QA (2 Dec): fba467c PASS live, Chromium + Firefox; 2 pre-existing lows at top of QA.md.
+Unverified: BYOK against a real provider (mock only), WebKit, Lighthouse, screen readers, real phone.

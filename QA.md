@@ -1,3 +1,23 @@
+# QA: LegalIntake AI, fix fba467c, live https://legalintake-ai.pages.dev (QA & Security Engineer, 2 Dec 2026 IST)
+
+## Verdict: PASS (the damaged unchecked-names fix; no regression found)
+Design review: no generic AI look: **PASS** (carried over; no visual change in this commit, no new screenshots)
+
+- Live, `run.conflicts.unchecked` on matter S-01 set to string, number, object, `[1]`, null, true: no error screen; that matter shows "Matter not found", queue and overview work, no page errors. `[]` loads normally.
+- Clean clone: lint, tsc, 67/67 unit, build, `npm audit` 0; live JS chunks match the local build (12/12).
+- Repo browser + axe tests against live, Chromium + Firefox: 57 passed, 4 skipped, 1 harness failure (Firefox rejects the test's clipboard permission call; "share link" passes on Firefox with that line removed). Optional fix: grant it on Chromium only (`e2e/app.spec.ts:255`).
+
+## Open, pre-existing, not caused by this fix (LOW)
+1. Set `clockOrigin` to `-1e18` in localStorage `legalintake:v2`: pages load, but writes fail with "Invalid time value" and no message (reproduced: Archive on S-01 adds nothing). Settings, "Reset demo data" recovers. Fix: in `parseState` accept it only between 0 and `Date.now()`, else 0.
+2. From code, not run: a rejected matter is hidden, and the next save drops it for good, including any hand-written memo, with no backup. Fix: keep a copy of the raw saved data when a row is rejected, and say so on screen.
+
+## Unverified
+Own AI key against a real provider; WebKit/Safari; Lighthouse (not rerun here); screen readers; real phone; print.
+
+---
+
+# Earlier report
+
 # QA: LegalIntake AI, live 35b7e87 (QA & Security Engineer, 2 Dec 2026)
 
 ## Verdict: PASS. This replaces the a686c84 FAIL below.
