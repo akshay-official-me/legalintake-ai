@@ -22,7 +22,7 @@ Live: https://legalintake-ai.pages.dev (open the demo, pick a sample role, no pa
 | Limitation periods | **Illustrative numbers, not law.** They vary by place and case type. Dates are measured from a fixed sample date (2026-12-01) so the demo is repeatable. |
 | Triage and conflicts | Deterministic rules in code in both modes. The model never decides them. |
 | Memo, demo mode (default) | A fixed template. The fact summary is an excerpt of the intake text. Not an LLM. |
-| Memo, bring your own key | Your OpenAI/Anthropic/Gemini key calls the provider from your browser and writes only the fact summary. The key lives in memory only. **Only mock-tested; never run against a real provider.** The enquiry text is sent to that provider, which real confidential matters would need agreements for. |
+| Memo, bring your own key | Your OpenAI/Anthropic/Gemini key calls the provider from your browser and writes only the fact summary. The key lives in memory only. **Only mock-tested; never run against a real provider.** The summary is not streamed: it arrives in one piece. The enquiry text is sent to that provider, which real confidential matters would need agreements for. |
 | Sign-in, team, billing, integrations | **Simulated.** No accounts, no payments, no connections. |
 | "Save" and "send" | There is no server and no email. Approving records the decision in this browser. |
 | History and analytics | 18 past matters with made-up decisions and timestamps. Not results from a real firm. |

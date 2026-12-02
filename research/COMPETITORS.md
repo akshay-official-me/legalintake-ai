@@ -9,8 +9,27 @@ All pages read were US-oriented. Non-US pages and EU/UK conflict or deadline rul
 | [Lead Docket](https://www.leaddocket.com/) | Web form capture, automated follow-up and tasks, retainer payments, Filevine sync | Not stated | AI summaries, lead viability scoring | Demo or custom quote; no public price |
 | [Intaker](https://intaker.com/) | Website chat, two-way texting, ad lead responder, workflows, pipelines, mobile app | Not stated | Several AI chat and texting agents | "Try Intaker"; price not shown: unverified |
 
-Not retrieved: Lawmatics, Smokeball pricing, Smith.ai pricing (connection refused). Praise and complaints: review sites
-refused automated reading (G2 403; Capterra not fetched), so none are reported here rather than guessed.
+Not retrieved: Lawmatics, Smokeball pricing, Smith.ai pricing (connection refused).
+
+## UI/UX patterns as described in text on vendor pages (screens were not reviewed visually)
+| Product | Patterns | Page |
+|---|---|---|
+| Clio Grow | Pipeline stages with an owner and next step; intake questions by practice area and location; one record for answers, history, source and documents; online booking; e-sign and payment | [page](https://www.clio.com/grow/) |
+| MyCase | Intake forms per practice area and lead stage; legal CRM; reporting dashboard; client portal; calendar sync. Pipeline board: not described | [features](https://www.mycase.com/features/) |
+| Lead Docket | Web form capture; triggered follow-up emails and tasks; AI lead scoring and summaries; lead source reporting. Pipeline board: not described | [page](https://www.leaddocket.com/) |
+| Intaker | Visual pipelines; one workspace for chat, text and calls; chat intake asking case type, urgency and location; automations | [page](https://intaker.com/) |
+
+## Public praise and complaints (read 2 Dec 2026; thin evidence)
+These are App Store reviews of the vendors' general mobile apps, not of intake alone. A few hand-picked comments, not a sample.
+| App | Kind | Quote | Date shown | Source |
+|---|---|---|---|---|
+| MyCase | complaint | "The app, whether on my iPhone or iPad iPad, crashes at least once a week." | 28 Apr 2025 | [App Store](https://apps.apple.com/us/app/mycase/id480009836) |
+| MyCase | complaint | "The mycase app was a great start about 12 years ago but no one ever took the time to add significant functionality." | 16 May 2024 | same |
+| Clio | praise | "fast page load speeds too!" | 8 Dec 2022 | [App Store](https://apps.apple.com/us/app/clio-for-law-firms-and-lawyers/id686777370) |
+| Clio | complaint | "There also haven't been any changes or improvements to the app in years." (reviewer says they used Manage and Grow) | 27 Feb 2025 | same |
+
+Could not be read: TrustRadius, Capterra, Software Advice, G2 and GetApp review pages (HTTP 403); Google Play returned no review text.
+No review text was found for Lead Docket or Intaker.
 
 ## Feature matrix (theirs, as publicly stated) vs this demo
 | Feature | Clio Grow | MyCase | Lead Docket | Intaker | LegalIntake (demo) |
