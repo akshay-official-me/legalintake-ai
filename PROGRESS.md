@@ -1,5 +1,7 @@
 # PROGRESS: legalintake-ai
-Done (1 Dec 2026): built locally from the template, not pushed or deployed (Tech Lead does that). Conflict check on a sample list, rule-based urgency triage with reasons, memo draft, attorney approval gate, matter-file CSV/JSON export, audit log, honest demo mode, BYOK (key in memory only). Identity: cool chancery white and cobalt, Young Serif + Figtree + Red Hat Mono, blueprint-grid hero fed by real data, ruled memo sheet.
-Gates: lint, 40 unit tests, build, 10 e2e, 4 axe runs (light/dark, 1280/360, all tabs) green. Screenshots: docs/design-review/v1-*.
-Next: QA review, push, deploy.
-Blockers: none. Unverified: BYOK against a real provider, Firefox/WebKit, Lighthouse.
+Done (2 Dec 2026): upgraded to the multi-page product bar: landing, demo sign-in with roles, onboarding, queue (search/filter/bulk), matter detail with attorney gate, history/exports/share links, analytics, rules + conflicts list, simulated team/billing/integrations/activity, command palette, persistence. Live: https://legalintake-ai.pages.dev
+Gates: lint, tsc, unit tests, build, e2e + axe (light/dark, 1280/360) green. Screenshots: docs/design-review/{landing,overview,matter}-*.
+Research: research/COMPETITORS.md (markets outside India).
+Decisions: state is localStorage "legalintake:v2" (v1 removed); all changes go through lib/actions.ts (role checks); hand-written memo = memo differs from run.memo, never replaced without agreement; stale memo blocks approval; undo reverts only its own keys; rules/limitation periods are illustrative, not law.
+Next: QA review.
+Blockers: none. Unverified: BYOK against a real provider (mock only), Firefox/WebKit, Lighthouse, screen readers.
