@@ -3,8 +3,16 @@ import { INTAKES, CLIENTS, SAMPLE_TODAY } from "@/lib/data";
 import { addDays, daysBetween, parseDate, triage } from "@/lib/triage";
 import { checkConflicts, levenshtein, matchName, normalise, splitParties } from "@/lib/conflicts";
 import { buildMemo, excerptSummary, heuristicDeps, missingFields, runIntake } from "@/lib/agent";
-import { addAudit, emptyState, parseState, validateApproval, validateAttorney, validateIntake, type Decision } from "@/lib/store";
-import { safeCell, toCsv, toJson } from "@/lib/export";
+import { MAX_AUDIT, addAudit, emptyState, parseState, validateApproval, validateIntake, validateRules, type State } from "@/lib/db";
+import { safeCell } from "@/lib/export";
+import { addEntry, addIntake, applyRules, applyRun, assign, decide, editFacts, keepMemo, previewRules, regenerate, removeMember, reopen, saveMemo, saveNote, saveSettings, setArchived, toggleStar, undoChange } from "@/lib/actions";
+import { seedState } from "@/lib/seed";
+import { analytics } from "@/lib/analytics";
+import { defaultFilters, docket, filterMatters, slaOf, statusOf } from "@/lib/queue";
+import { decodeShare, encodeShare, summaryOf } from "@/lib/share";
+import { auditCsv, fileCsv, fileJson, memoText, queueCsv } from "@/lib/exporter";
+import { evidenceSegments } from "@/lib/evidence";
+import { DEFAULT_RULES } from "@/lib/data";
 import { parseSummary } from "@/lib/live";
 
 const by = (id: string) => INTAKES.find((i) => i.id === id)!;
@@ -55,7 +63,7 @@ describe("approval gate", () => {
   it("blocks a hard conflict", () => { expect(validateApproval({ ...gate, conflict: "Hard" })).toMatch(/Hard conflict/); });
   it("a review conflict needs the tick and a note", () => { expect(validateApproval({ ...gate, conflict: "Review" })).toMatch(/Tick/); expect(validateApproval({ ...gate, conflict: "Review", ackConflict: true, note: "short" })).toMatch(/note/); expect(validateApproval({ ...gate, conflict: "Review", ackConflict: true, note: "Former client matter closed, no overlap." })).toBeNull(); });
   it("dates need verification", () => { expect(validateApproval({ ...gate, verifiedDates: false })).toMatch(/verified/); expect(validateApproval({ ...gate, verifiedDates: false, hasDeadline: false })).toBeNull(); });
-  it("declining only needs a name", () => { expect(validateAttorney("")).toMatch(/name/); expect(validateAttorney("Ana Ruiz")).toBeNull(); });
+  it("a stale memo blocks approval", () => { expect(validateApproval({ ...gate, stale: true })).toMatch(/changed/); });
 });
 describe("intake validation", () => {
   const ok = { name: "Test Person", email: "t@mailbox.example", matterType: "injury", keyDate: "2026-11-01", adverse: "", description: "Something happened to me last month.", hearingDate: "" };
@@ -67,13 +75,132 @@ describe("intake validation", () => {
     expect(validateIntake({ ...ok, description: "x".repeat(2001) }, SAMPLE_TODAY)).toMatch(/long/);
   });
 });
-describe("state and export", () => {
-  it("parseState survives garbage", () => { expect(parseState("{bad")).toEqual(emptyState()); expect(parseState('{"v":2}')).toEqual(emptyState()); expect(parseState(null)).toEqual(emptyState()); });
-  it("audit entries are numbered and capped in length", () => { const s = addAudit(addAudit(emptyState(), "a", "e", "d"), "b", "e", "x".repeat(500)); expect(s.audit.map((a) => a.id)).toEqual([1, 2]); expect(s.audit[1].detail.length).toBe(300); });
-  it("neutralises CSV formulas and quotes specials", () => { expect(safeCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)"); expect(safeCell("+1")).toBe("'+1"); expect(safeCell("-2")).toBe("'-2"); expect(safeCell("@x")).toBe("'@x"); expect(safeCell('a,"b"')).toBe('"a,""b"""'); expect(safeCell(null)).toBe(""); });
-  it("exports one header and one line per decision, injection-safe", () => {
-    const d: Decision = { outcome: "approved", attorney: "=cmd|' /C calc'!A0", note: "ok, fine", at: "2026-12-01T10:00:00Z", row: { id: "S-01", received: "x", client: "Joanna Reyes", matterType: "Personal injury", adverse: "Gannet Freight Services", conflict: "Clear", tier: "Critical", limitation: "2026-12-09", daysLeft: "8" } };
-    const csv = toCsv([d]); expect(csv.split("\n")).toHaveLength(2); expect(csv).toContain("'=cmd"); expect(JSON.parse(toJson([d]))[0].client).toBe("Joanna Reyes");
+const as = (who = "m-hale"): State => ({ ...seedState(), me: who });
+const ok = { ackConflict: true, verifiedDates: true };
+const form = { name: "Test Person", email: "t@mailbox.example", matterType: "contract", keyDate: "2026-11-01", adverse: "Unknown Co", description: "Something happened with a supplier last month.", hearingDate: "", safety: false };
+
+describe("saved data", () => {
+  it("survives garbage and drops damaged rows without throwing", () => {
+    for (const raw of ["{bad", "null", "[]", '{"v":2}', '{"v":2,"matters":{"a":null},"order":["a"],"members":[null]}']) expect(parseState(raw)).toEqual(emptyState());
+    const j = JSON.parse(JSON.stringify(as()));
+    j.matters["S-01"].run.triage.reasons = null; j.matters["S-02"] = 7; j.order.push("nope", "S-03"); j.audit = [null, 3]; j.rules = { periods: {} }; j.me = "ghost"; j.apiKeys = "x";
+    const s = parseState(JSON.stringify(j));
+    expect(s.matters["S-01"]).toBeUndefined(); expect(s.order).not.toContain("S-02"); expect(s.order.filter((i) => i === "S-03")).toHaveLength(1);
+    expect(s.audit).toEqual([]); expect(s.rules).toEqual(DEFAULT_RULES); expect(s.me).toBeNull(); expect(s.apiKeys).toEqual([]);
+    expect(() => analytics(s, Date.now())).not.toThrow();
+  });
+  it("round-trips the seed and caps the audit log", () => {
+    const s = as(); expect(parseState(JSON.stringify(s)).order).toEqual(s.order);
+    let x = s; for (let i = 0; i < MAX_AUDIT + 5; i++) x = addAudit(x, "a", "e", "d".repeat(500));
+    expect(x.audit).toHaveLength(MAX_AUDIT); expect(x.audit.at(-1)!.detail.length).toBe(300);
+  });
+});
+describe("roles and the gate", () => {
+  it("paralegals edit but cannot decide; viewers change nothing", () => {
+    expect(decide(as("m-noor"), "S-01", "approved", ok).error).toMatch(/attorney/);
+    const v: State = { ...as(), members: [...as().members, { id: "v", name: "View Only", email: "v@x.example", role: "viewer", status: "active" }], me: "v" };
+    for (const r of [saveMemo(v, "S-01", "x"), saveNote(v, "S-01", "x"), toggleStar(v, "S-01"), assign(v, ["S-01"], "X"), setArchived(v, ["S-01"], true), regenerate(v, "S-01"), addIntake(v, form)]) { expect(r.error).toBeTruthy(); expect(r.s).toBe(v); }
+    expect(applyRules(as("m-sam"), DEFAULT_RULES).error).toMatch(/partner/);
+  });
+  it("approves S-01 once dates are verified, freezes it, and reopen unfreezes", () => {
+    expect(decide(as(), "S-01", "approved", { ackConflict: false, verifiedDates: false }).error).toMatch(/verified/);
+    const a = decide(as(), "S-01", "approved", ok).s;
+    expect(statusOf(a.matters["S-01"])).toBe("Approved"); expect(a.matters["S-01"].decision!.by).toBe("Marguerite Hale");
+    expect(saveMemo(a, "S-01", "x").error).toMatch(/Reopen/); expect(memoText(a.matters["S-01"]).split("\n")[0]).toContain("APPROVED IN DEMO");
+    expect(reopen(a, "S-01").s.matters["S-01"].decision).toBeUndefined();
+  });
+  it("never approves a hard conflict; a review conflict needs a note", () => {
+    expect(decide(as(), "S-02", "approved", ok).error).toMatch(/Hard/);
+    expect(decide(as(), "S-02", "declined").error).toBeUndefined();
+    expect(decide(as(), "S-03", "approved", ok).error).toMatch(/note/);
+    expect(decide(saveNote(as(), "S-03", "Former matter closed in 2024, no overlap.").s, "S-03", "approved", ok).error).toBeUndefined();
+  });
+});
+describe("hand-written text is never silently overwritten", () => {
+  const mine = "My own memo text.";
+  const edited = () => saveMemo(as(), "S-03", mine).s;
+  it("keeps it when facts change, flags it and blocks approval until reviewed", () => {
+    const f = { matterType: "employment", keyDate: "2026-06-10", adverse: "Nobody Co", description: "I was dismissed after raising a complaint about overtime pay.", hearingDate: "", safety: false };
+    const s = editFacts(edited(), "S-03", f).s, m = s.matters["S-03"];
+    expect(m.memo).toBe(mine); expect(m.stale).toBe(true); expect(decide(s, "S-03", "approved", ok).error).toMatch(/changed/);
+    expect(keepMemo(s, "S-03").s.matters["S-03"]).toMatchObject({ memo: mine, stale: false });
+  });
+  it("keeps it when rules or the escalation contact change", () => {
+    expect(applyRules(edited(), { ...DEFAULT_RULES, list: [] }).s.matters["S-03"]).toMatchObject({ memo: mine, stale: true });
+    const h = saveMemo(as(), "S-02", mine).s;
+    expect(saveSettings(h, { desk: "Desk", partner: "R. Quill" }).s.matters["S-02"].memo).toBe(mine);
+  });
+  it("refuses a model run unless this exact text was agreed", () => {
+    const s = edited(), run = { ...s.matters["S-03"].run, memo: "model memo" };
+    expect(applyRun(s, "S-03", run).error).toMatch(/kept/);
+    expect(applyRun(s, "S-03", run, "older text").error).toMatch(/kept/);
+    expect(applyRun(s, "S-03", run, mine).s.matters["S-03"].memo).toBe("model memo");
+  });
+});
+describe("undo reverses only its own action", () => {
+  it("keeps later work on the same and other matters", () => {
+    const before = as(), after = toggleStar(before, "S-01").s;
+    const later = saveMemo(assign(after, ["S-04"], "Samuel Adeyemi").s, "S-01", "typed later").s;
+    const u = undoChange(later, before, after).s;
+    expect(u.matters["S-01"]).toMatchObject({ starred: false, memo: "typed later" }); expect(u.matters["S-04"].assignee).toBe("Samuel Adeyemi");
+    expect(u.audit.length).toBeGreaterThan(later.audit.length);
+  });
+  it("will not undo a regeneration after the new memo was edited", () => {
+    const before = saveMemo(as(), "S-01", "first text").s, after = regenerate(before, "S-01").s, later = saveMemo(after, "S-01", "second text").s;
+    const u = undoChange(later, before, after);
+    expect(u.error).toMatch(/changed/); expect(u.s.matters["S-01"].memo).toBe("second text");
+    expect(undoChange(after, before, after).s.matters["S-01"].memo).toBe("first text");
+  });
+  it("restores a removed teammate without dropping newer ones", () => {
+    const before = as(), after = removeMember(before, "m-noor").s;
+    const later: State = { ...after, members: [...after.members, { id: "n", name: "New", email: "n@x.example", role: "viewer", status: "invited" }] };
+    expect(undoChange(later, before, after).s.members.map((m) => m.id)).toEqual(expect.arrayContaining(["m-noor", "n"]));
+  });
+});
+describe("intake, rules, queue and analytics", () => {
+  it("adds an enquiry, checks it and numbers it", () => {
+    const r = addIntake(as(), { ...form, adverse: "Penhallow Logistics" });
+    expect(r.id).toBe("C-1"); expect(r.s.matters["C-1"].run.conflicts.level).toBe("Hard"); expect(r.s.notices[0].href).toContain("C-1");
+  });
+  it("validates rules and list entries", () => {
+    expect(validateRules(DEFAULT_RULES)).toBeNull();
+    expect(validateRules({ ...DEFAULT_RULES, criticalDays: 90 })).toMatch(/below/); expect(validateRules({ ...DEFAULT_RULES, urgentDays: NaN })).toMatch(/whole/);
+    expect(addEntry([], { name: "  ", role: "current", matter: "" }).error).toBeTruthy(); expect(addEntry([], { name: "A Co", role: "adverse", matter: "" }).error).toMatch(/client/);
+    const l = addEntry([], { name: "Zed Works", role: "current", matter: "" }).list; expect(addEntry(l, { name: "zed works ltd", role: "current", matter: "" }).error).toMatch(/already/);
+  });
+  it("previews rule changes without applying them", () => {
+    const s = as(), c = previewRules(s, { ...DEFAULT_RULES, list: [] });
+    expect(c.find((x) => x.id === "S-02")).toMatchObject({ fromConflict: "Hard", toConflict: "Clear" }); expect(s.matters["S-02"].run.conflicts.level).toBe("Hard");
+  });
+  it("filters and sorts the queue", () => {
+    const s = as(), open = filterMatters(s, defaultFilters());
+    expect(open).toHaveLength(6); expect(open[0].run.triage.tier).toBe("Critical");
+    expect(filterMatters(s, { ...defaultFilters(), conflict: "Hard" }).map((m) => m.id)).toEqual(["S-02"]);
+    expect(filterMatters(s, { ...defaultFilters(), q: "hartmann" }).map((m) => m.id)).toEqual(["S-05"]);
+    expect(slaOf(s.matters["S-01"], Date.parse("2026-12-03T00:00:00Z")).label).toMatch(/Overdue/);
+  });
+  it("lists the docket soonest first and computes totals", () => {
+    const d = docket(as(), SAMPLE_TODAY); expect(d[0].days).toBeLessThanOrEqual(d.at(-1)!.days);
+    const a = analytics(as(), Date.parse("2026-12-01T13:30:00Z")); expect(a.total).toBe(24); expect(a.open).toBe(6); expect(a.approved + a.declined + a.info).toBe(18);
+  });
+});
+describe("exports and share links", () => {
+  it("neutralises CSV formulas", () => { expect(safeCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)"); expect(safeCell("@x")).toBe("'@x"); expect(safeCell('a,"b"')).toBe('"a,""b"""'); expect(safeCell(null)).toBe(""); });
+  it("exports the queue, the matter file and the audit log", () => {
+    const s = as(), done = s.order.map((i) => s.matters[i]).filter((m) => m.decision);
+    expect(queueCsv(filterMatters(s, defaultFilters())).split("\n")).toHaveLength(7);
+    expect(fileCsv(done).split("\n")).toHaveLength(done.length + 1); expect(JSON.parse(fileJson(done))).toHaveLength(done.length);
+    expect(auditCsv(s.audit)).toContain("\n"); expect(memoText(s.matters["S-01"]).split("\n")[0]).toContain("NOT APPROVED");
+  });
+  it("share links hold no names, email, enquiry text or safety flag, and reject tampering", () => {
+    const m = editFacts(as(), "S-01", { matterType: "injury", keyDate: "2024-12-09", adverse: "Gannet Freight Services", description: "A lorry reversed into me at work and broke my wrist.", hearingDate: "", safety: true }).s.matters["S-01"];
+    const x = summaryOf(m), t = JSON.stringify(x);
+    for (const secret of ["Joanna", "mailbox", "lorry", "Gannet", "safety"]) expect(t).not.toContain(secret);
+    expect(decodeShare(encodeShare(x))).toEqual(x); expect(decodeShare("!!!")).toBeNull(); expect(decodeShare(encodeShare({ ...x, reasons: ["a".repeat(999)] }))).toBeNull();
+  });
+  it("marks dates and opposing names as evidence without losing text", () => {
+    const i = INTAKES[1], seg = evidenceSegments(i.description, i.adverse);
+    expect(seg.map((p) => p.text).join("")).toBe(i.description); expect(seg.some((p) => p.hit === "party")).toBe(true);
   });
   it("parseSummary validates model output", () => { expect(parseSummary('{"summary":" ok "}')).toBe("ok"); expect(() => parseSummary('{"summary":""}')).toThrow(); expect(() => parseSummary("nonsense")).toThrow(); });
 });
