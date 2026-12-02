@@ -1,18 +1,39 @@
 # QA: LegalIntake AI, live a686c84 (QA & Security Engineer, 2 Dec 2026)
 
 ## Verdict: FAIL (1 blocker). This replaces the 47cd6af FAIL below.
-Design review: no generic AI look: re-check in progress
+Design review: no generic AI look: **PASS**
 
 ## Blocker
-1. **An archived matter can be approved on out-of-date checks (rest of old blocker 1; I missed this route at 47cd6af).** Archive S-01, add "Gannet Freight Services" as current client in Rules and apply, open S-01 while still archived: it shows Clear, "Approve memo" is enabled and saves `approved`. Restore afterwards keeps the Clear approval. The same rule on an unarchived S-01 gives Hard.
-   Fix: `src/lib/actions.ts`, refuse `decide` (at least `approved`) on archived matters ("Restore it first", which re-checks), and disable the gate in `matter.tsx`; or re-check archived matters when rules change. Add unit + e2e.
+1. **An archived matter can be approved on out-of-date checks.** Part of old blocker 1; I missed this route at 47cd6af. Archive S-01, add "Gannet Freight Services" as current client in Rules and apply, open S-01 while still archived: it shows Clear, "Approve memo" is enabled and saves `approved`. Restore afterwards keeps the Clear approval. The same rule on an unarchived S-01 gives Hard.
+   Fix: `src/lib/actions.ts` `decide`: refuse decisions (at least `approved`) on archived matters ("Restore it first", which re-checks), and disable the gate in `src/components/app/pages/matter.tsx`. Add unit + e2e.
 
-## Old blockers on live
-- 1 Restore: FIXED (Hard, hand-written memo kept and flagged stale, approval blocked). Reopen and Undo of a decision: FIXED (Hard, blocked).
-- 2 Parties beyond 8: FIXED (9th and 15th current client give Hard).
-- 3 Old model result over newer Hard (mocked): FIXED while waiting, with the dialog open, and with the pre-send dialog.
+## Minor (not blocking)
+- Low: an opposing party made only of punctuation ("???") is reported Clear, and cannot be added to the conflicts list. Fix: `src/lib/conflicts.ts`, return Review "could not be checked" when a party normalises to nothing.
 
-Defects 4-15 and regression: in progress.
+## Previous 15 on live
+| # | Result |
+|---|---|
+| 1 | **Partly fixed**: Restore, Reopen and Undo of a decision now re-check (hand-written memo kept, flagged stale). Archived-matter approval still open (blocker above) |
+| 2 | Fixed: 9th and 15th party that is a current client give Hard |
+| 3 | Fixed (mocked): rule applied while waiting, with the result dialog open, and with the pre-send dialog; newer Hard stays |
+| 4 | Fixed: logged on send, kept after cancel and 401, logged after confirm |
+| 5 | Fixed: new landing copy live, old claim gone |
+| 6 | Fixed: 360 and 1280, light and dark, no missing notice or overflow on landing and app routes checked (sign-in says "none of it is legal advice") |
+| 7 | Fixed: Cyrillic and Japanese names match once listed |
+| 8 | Accepted, non-blocking: UI/UX table (text only, disclosed) and 4 App Store quotes; all 4 quote fragments found on the cited pages; thinness and refused review sites disclosed |
+| 9 | Fixed: switching to Demo stops the run, nothing applied |
+| 10 | Fixed: "No usable breach date" |
+| 11 | Fixed: after Undo the other-tab-edited matter returns to Clear, text kept, flagged stale |
+| 12 | Fixed: ticks cleared after Reopen |
+| 13 | Fixed: S-06 needs a note to approve |
+| 14 | Resolved by disclosure: "not streamed" on screen and in README |
+| 15 | Not reproduced: 0 errors in 120 live loads of `/`. Root cause unconfirmed |
+
+## Regression
+Clean clone of a686c84: install, lint, tsc, build, 63/63 unit, npm audit 0. Browser tests 29/29 local and 29/29 live, including axe at 360/1280 light and dark. Security headers present, live chunk names match the local build, no key-like strings or .env in git. Screenshots: `docs/design-review/qa3-*.png` (3 viewed for design review).
+
+## Unverified
+Real AI provider (mocked OpenAI path only), Firefox/Safari, real phone, Lighthouse, screen readers, full keyboard-only pass, print/PDF, bulk restore by hand (my probe's selector failed; same function as single restore), ticks after Undo of an approval, App Store quote dates.
 
 ---
 
