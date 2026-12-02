@@ -204,3 +204,27 @@ describe("exports and share links", () => {
   });
   it("parseSummary validates model output", () => { expect(parseSummary('{"summary":" ok "}')).toBe("ok"); expect(() => parseSummary('{"summary":""}')).toThrow(); expect(() => parseSummary("nonsense")).toThrow(); });
 });
+describe("QA blockers on 47cd6af", () => {
+  const client = "Gannet Freight Services";
+  const withClient = (s: State) => applyRules(s, { ...s.rules, list: [...s.rules.list, { name: client, role: "current", matter: "HP-TEST" }] }).s;
+  const level = (s: State) => s.matters["S-01"].run.conflicts.level;
+  const archived = () => setArchived(as(), ["S-01"], true).s;
+  const asked = () => decide(as(), "S-01", "info").s;
+  it("1: restore, reopen and undo re-check against the current rules and keep hand-written text", () => {
+    expect(level(withClient(as()))).toBe("Hard");
+    for (const s of [setArchived(withClient(archived()), ["S-01"], false).s, reopen(withClient(asked()), "S-01").s]) { expect(level(s)).toBe("Hard"); expect(decide(s, "S-01", "approved", ok).error).toMatch(/Hard/); }
+    const hand = reopen(withClient(decide(saveMemo(as(), "S-01", "Mine").s, "S-01", "info").s), "S-01").s;
+    expect(hand.matters["S-01"]).toMatchObject({ memo: "Mine", stale: true });
+    const a = archived(), later = withClient(a);
+    expect(level(undoChange(later, as(), a).s)).toBe("Hard");
+  });
+  it("2: every listed opposing party is checked", () => {
+    const r = checkConflicts({ name: "Some One", adverse: "Aa; Bb; Cc; Dd; Ee; Ff; Gg; Hh; Orchard & Vale Foods" });
+    expect(r.level).toBe("Hard"); expect(r.checked).toHaveLength(10);
+  });
+  it("3: a model result made before the checks changed is refused", () => {
+    const old = as().matters["S-01"].run, s = withClient(saveMemo(as(), "S-01", "Mine").s);
+    const r = applyRun(s, "S-01", { ...old, memo: "model memo" }, "Mine");
+    expect(r.error).toMatch(/checks changed/); expect(r.s).toBe(s);
+  });
+});

@@ -269,3 +269,47 @@ test("360px: filters collapse, the drawer takes focus, no sideways page scroll",
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), p).toBeLessThanOrEqual(0);
   }
 });
+
+const addClient = async (page: Page, name: string) => {
+  await page.goto("/app/rules/");
+  await page.getByLabel("Name to add").fill(name);
+  await page.getByLabel("Relationship").selectOption("current");
+  await page.getByRole("button", { name: "Add to the draft list" }).click();
+  await page.getByRole("button", { name: "Preview changes" }).click();
+  await page.getByRole("button", { name: "Apply rules" }).click();
+};
+for (const [leave, back] of [["Archive", "Restore"], ["Ask for more information", "Reopen decision"]] as const) test(`${back.toLowerCase()} re-checks conflicts against the current list`, async ({ page }) => {
+  await signIn(page);
+  await matter(page, "S-01");
+  await page.getByRole("button", { name: leave, exact: true }).click();
+  await addClient(page, "Gannet Freight Services");
+  await matter(page, "S-01");
+  await page.getByRole("button", { name: back, exact: true }).click();
+  await expect(page.getByRole("list", { name: "Conflict matches" })).toContainText("Gannet Freight Services");
+  await expect(approve(page)).toBeDisabled();
+});
+
+test("a model result waiting for confirmation is dropped if the checks change in another tab", async ({ page, context }) => {
+  await mockModel(page);
+  await signIn(page);
+  await matter(page, "S-01");
+  await memoBox(page).fill("Written by hand");
+  await ownKey(page);
+  await page.getByRole("button", { name: "Run with my model" }).click();
+  let release!: () => void;
+  const gate = new Promise<void>((r) => { release = r; });
+  await page.unrouteAll();
+  await mockModel(page, gate);
+  await replaceDialog(page).getByRole("button", { name: "Replace", exact: true }).click();
+  await expect(page.getByText("Waiting for your model")).toBeVisible();
+  await memoBox(page).fill("Typed while waiting");
+  release();
+  await expect(replaceDialog(page)).toBeVisible();
+  const other = await context.newPage();
+  await addClient(other, "Gannet Freight Services");
+  await expect(page.getByRole("list", { name: "Conflict matches" })).toContainText("Gannet Freight Services");
+  await replaceDialog(page).getByRole("button", { name: "Replace", exact: true }).click();
+  await expect(page.getByText("The matter changed while the model was working")).toBeVisible();
+  await expect(memoBox(page)).toHaveValue("Typed while waiting");
+  await expect(approve(page)).toBeDisabled();
+});

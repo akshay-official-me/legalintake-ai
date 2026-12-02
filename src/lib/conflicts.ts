@@ -23,7 +23,7 @@ export function matchName(a: string, b: string, maxEdits = 2): "exact" | "simila
   return s.length >= 2 && s.every((t) => l.includes(t)) ? "similar" : null;
 }
 /** The adverse field may list several parties separated by semicolons. */
-export const splitParties = (s: string) => s.split(/[;\n]/).map((p) => p.trim()).filter(Boolean).slice(0, 8);
+export const splitParties = (s: string) => s.split(/[;\n]/).map((p) => p.trim()).filter(Boolean);
 
 const LEVEL_RANK = { Info: 0, Review: 1, Hard: 2 } as const;
 export function checkConflicts(i: { name: string; adverse: string }, list: ClientEntry[] = CLIENTS, maxEdits = 2): ConflictResult {

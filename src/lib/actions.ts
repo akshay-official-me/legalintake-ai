@@ -23,6 +23,13 @@ function fromRun(m: MatterRec, run: Run): MatterRec {
   return run.memo === m.memo ? { ...m, run, stale: false } : { ...m, run, stale: true };
 }
 const recheck = (s: State, m: MatterRec) => fromRun(m, demoRun(intakeOf(m), ctxOf(s)));
+const checksOf = (r: Run) => JSON.stringify([r.conflicts, r.triage]);
+/** Brings a matter that is open again up to the current rules. Unchanged results keep the run (and any model summary). */
+function refresh(s: State, m: MatterRec): MatterRec {
+  const run = demoRun(intakeOf(m), ctxOf(s));
+  const current = checksOf(run) === checksOf(m.run) && (m.run.summarySource === "llm" || run.memo === m.run.memo);
+  return current ? m : fromRun(m, run);
+}
 /** A decided matter is frozen: the decision stays attached to what the attorney actually saw. */
 export const isFrozen = (m: MatterRec) => !!m.decision;
 
@@ -67,6 +74,7 @@ export function applyRun(s: State, id: string, run: Run, agreed?: string): Resul
   if (!Object.hasOwn(s.matters, id) || !allowed(s, "edit")) return fail(s, DENIED);
   const m = s.matters[id];
   if (isFrozen(m)) return fail(s, "The matter was decided while the model was working. Nothing changed.");
+  if (checksOf(run) !== checksOf(m.run)) return fail(s, "The checks changed while the model was working. Nothing changed. Run it again.");
   if (handWritten(m) && m.memo !== agreed) return fail(s, "Your edited memo was kept. Run the model again to replace it.");
   const next: MatterRec = { ...m, run, memo: run.memo }; delete next.stale;
   return { s: addAudit(put(s, next), id, "live summary", `Summary source: ${run.summarySource}`) };
@@ -89,7 +97,7 @@ export function reopen(s: State, id: string): Result {
   const m = { ...s.matters[id] };
   if (!m.decision) return fail(s, "This matter has no decision.");
   delete m.decision;
-  return { s: addAudit(put(s, m), id, "decision reopened", "Decision withdrawn.") };
+  return { s: addAudit(put(s, refresh(s, m)), id, "decision reopened", "Decision withdrawn.") };
 }
 export function addIntake(s: State, f: IntakeForm & { safety: boolean }): Result & { id?: string } {
   if (!allowed(s, "edit")) return fail(s, DENIED);
@@ -113,7 +121,7 @@ export function assign(s: State, ids: string[], assignee: string): Result {
 export function setArchived(s: State, ids: string[], archived: boolean): Result {
   if (!allowed(s, "edit")) return fail(s, DENIED);
   let n = s, count = 0;
-  for (const id of ids) { const m = n.matters[id]; if (m && m.archived !== archived) { n = put(n, { ...m, archived }); count++; } }
+  for (const id of ids) { const m = n.matters[id]; if (m && m.archived !== archived) { const next = { ...m, archived }; n = put(n, archived || isFrozen(next) ? next : refresh(n, next)); count++; } }
   if (!count) return { s };
   return { s: addAudit(n, count === 1 ? ids[0] : "bulk", archived ? "archived" : "restored", `${count} matter(s)`) };
 }
@@ -211,6 +219,8 @@ export function undoChange(latest: State, before: State, after: State): Result &
   const members = restore(n.members, before.members, after.members), apiKeys = restore(n.apiKeys, before.apiKeys, after.apiKeys);
   count += members.length - n.members.length + (apiKeys.length - n.apiKeys.length);
   if (!count) return fail(latest, "Nothing to undo: it has changed since.");
+  // Anything the undo reopened or left behind is checked against the rules now in force.
+  for (const id of n.order) { const m = n.matters[id]; if (!isFrozen(m) && !m.archived) n = put(n, refresh(n, m)); }
   const done = after.audit[after.audit.length - 1];
   return { s: addAudit({ ...n, members, apiKeys }, done?.ref ?? "workspace", "undone", `Undid: ${done?.event ?? "last change"}`), skipped };
 }

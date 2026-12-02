@@ -272,30 +272,31 @@ function LiveRun({ m, edit }: { m: MatterRec; edit: boolean }) {
   // The answer arrives later, so it is checked against the matter as it is then, not as it was when the run started.
   const latest = useRef({ act, s, m });
   useEffect(() => { latest.current = { act, s, m }; }, [act, s, m]);
-  const [ask, setAsk] = useState<{ run: Run | null; memo: string } | null>(null);
+  const [ask, setAsk] = useState<{ run: Run | null; memo: string; sent: string } | null>(null);
   useEffect(() => () => ctl.current?.abort(), []);
   if (ai.mode !== "byok") return null;
+  const facts = (x: MatterRec) => JSON.stringify([x.matterType, x.keyDate, x.adverse, x.description, x.hearingDate, x.safety, x.run.conflicts, x.run.triage]);
+  const CHANGED = "The matter changed while the model was working. Nothing changed. Run it again.";
   const apply = (run: Run, agreed?: string) => latest.current.act((x) => applyRun(x, m.id, run, agreed), "Memo with your model's summary is ready for review", true);
   /** `agreed` is the hand-written memo the user already said may be replaced. */
   const go = async (agreed?: string) => {
     if (!ai.config) { setErr("Enter your API key first."); return; }
     setErr(null); setBusy(true);
     const c = new AbortController(); ctl.current = c;
-    const facts = (x: MatterRec) => JSON.stringify([x.matterType, x.keyDate, x.adverse, x.description, x.hearingDate, x.safety, x.run.conflicts, x.run.triage]);
     const sent = facts(m);
     try {
       const run = await liveRun(s, m.id, liveDeps(ai.config, c.signal));
       if (c.signal.aborted) return;
       const now = latest.current;
-      if (facts(now.m) !== sent) setErr("The matter changed while the model was working. Nothing changed. Run it again.");
-      else if (!isFrozen(now.m) && handWritten(now.m) && now.m.memo !== agreed) setAsk({ run, memo: now.m.memo });
+      if (facts(now.m) !== sent) setErr(CHANGED);
+      else if (!isFrozen(now.m) && handWritten(now.m) && now.m.memo !== agreed) setAsk({ run, memo: now.m.memo, sent });
       else if (apply(run, agreed)) update((x) => addAudit(x, m.id, "enquiry sent to provider", ai.config!.provider));
     } catch (e) { if (!c.signal.aborted) setErr(e instanceof Error ? e.message : "The live run failed."); }
     finally { setBusy(false); }
   };
   /** Asks before sending when there is already hand-written text to lose. */
-  const start = () => (ai.config && handWritten(m) ? setAsk({ run: null, memo: m.memo }) : void go());
-  const replace = () => { const p = ask!; setAsk(null); if (p.run) apply(p.run, p.memo); else void go(p.memo); };
+  const start = () => (ai.config && handWritten(m) ? setAsk({ run: null, memo: m.memo, sent: facts(m) }) : void go());
+  const replace = () => { const p = ask!; setAsk(null); if (!p.run) void go(p.memo); else if (facts(latest.current.m) !== p.sent) setErr(CHANGED); else apply(p.run, p.memo); };
   return (
     <div className="space-y-2">
       <p className="text-sm">This sends the matter type and the enquiry text to the provider you picked. Do not send real client information. Conflicts, dates and urgency stay rules.</p>
