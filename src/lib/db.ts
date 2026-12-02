@@ -55,7 +55,7 @@ function validRun(r: unknown): boolean {
   if (!all(r.steps, (s) => obj(s) && strs(s, ["tool", "input", "output", "source"]))) return false;
   const t = r.triage, c = r.conflicts;
   if (!obj(t) || !strs(t, ["tier", "basis"]) || !all(t.reasons, isStr) || !(t.limitation === null || typeof t.limitation === "string") || !(t.daysLeft === null || typeof t.daysLeft === "number")) return false;
-  return obj(c) && typeof c.level === "string" && all(c.checked, isStr) && all(c.hits, (h) => obj(h) && strs(h, ["party", "how", "level", "reason"]) && obj(h.entry) && typeof h.entry.name === "string");
+  return obj(c) && typeof c.level === "string" && all(c.checked, isStr) && (c.unchecked === undefined || all(c.unchecked, isStr)) && all(c.hits, (h) => obj(h) && strs(h, ["party", "how", "level", "reason"]) && obj(h.entry) && typeof h.entry.name === "string");
 }
 function validMatter(m: unknown): m is MatterRec {
   if (!obj(m) || !strs(m, ["id", "received", "name", "email", "matterType", "keyDate", "adverse", "description", "hearingDate", "assignee", "memo", "note"])) return false;

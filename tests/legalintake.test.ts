@@ -95,6 +95,19 @@ describe("saved data", () => {
     expect(x.audit).toHaveLength(MAX_AUDIT); expect(x.audit.at(-1)!.detail.length).toBe(300);
   });
 });
+describe("damaged unchecked names", () => {
+  it("drops a matter whose unchecked list is not a list of strings, and keeps valid ones", () => {
+    for (const bad of ["???", 5, {}, null, [1]]) {
+      const j = JSON.parse(JSON.stringify(as()));
+      j.matters["S-01"].run.conflicts.unchecked = bad;
+      expect(parseState(JSON.stringify(j)).matters["S-01"]).toBeUndefined();
+    }
+    const j = JSON.parse(JSON.stringify(as()));
+    j.matters["S-01"].run.conflicts.unchecked = ["???"];
+    expect(parseState(JSON.stringify(j)).matters["S-01"]).toBeDefined();
+  });
+});
+
 describe("roles and the gate", () => {
   it("paralegals edit but cannot decide; viewers change nothing", () => {
     expect(decide(as("m-noor"), "S-01", "approved", ok).error).toMatch(/attorney/);

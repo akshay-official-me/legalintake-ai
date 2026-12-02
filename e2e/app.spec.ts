@@ -162,6 +162,19 @@ test("damaged saved data does not show an error screen; old data is removed", as
   expect(errors).toEqual([]);
 });
 
+test("a damaged unchecked-names field does not show an error screen", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await signIn(page);
+  await page.evaluate((k) => { const j = JSON.parse(localStorage.getItem(k)!); j.matters["S-01"].run.conflicts.unchecked = "???"; localStorage.setItem(k, JSON.stringify(j)); }, KEY);
+  await page.goto("/app/matter/?id=S-01");
+  await expect(page.getByText("Matter not found")).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await page.goto("/app/queue/");
+  await expect(page.locator("a[data-matter]").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 const mockModel = async (page: Page, hold?: Promise<void>) => {
   await page.route("https://api.openai.com/**", async (r) => { await hold; await r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ choices: [{ message: { content: '{"summary":"Mocked model summary."}' } }] }) }); });
 };
