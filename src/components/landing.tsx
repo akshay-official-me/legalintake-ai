@@ -1,3 +1,4 @@
+"use client";
 import Link from "next/link";
 import { SiteShell } from "@/components/kit/site-shell";
 import { Icon } from "@/components/kit/icons";
