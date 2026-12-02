@@ -5,5 +5,5 @@ Research: research/COMPETITORS.md (markets outside India).
 Decisions: state is localStorage "legalintake:v2" (v1 removed); all changes go through lib/actions.ts (role checks); hand-written memo = memo differs from run.memo, never replaced without agreement; stale memo blocks approval; undo reverts only its own keys; rules/limitation periods are illustrative, not law.
 QA round 2 (2 Dec): all 15 defects on 47cd6af addressed (63 unit tests, 29 browser + axe tests). #8: UI/UX and review quotes added, evidence thin. #14: not streamed, stated in app and README.
 #15 (hydration #418 on live /): landing made a client component; live loads 3/120 failed before, 0/250 after. Root cause not confirmed.
-Next: QA re-test.
+Next: developer fixes QA.md blocker (FAIL on a686c84: an archived matter can be approved on old checks) plus 1 low; QA re-test.
 Unverified: BYOK against a real provider (mock only), Firefox/WebKit, Lighthouse, screen readers, real phone.
