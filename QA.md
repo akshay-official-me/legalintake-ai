@@ -1,3 +1,53 @@
+# QA: LegalIntake AI, live 47cd6af (QA & Security Engineer, 2 Dec 2026)
+
+## Verdict: FAIL (3 blockers). This replaces the 06a5a92 PASS below.
+Design review: no generic AI look: **PASS**
+
+## Blockers (all reproduced on https://legalintake-ai.pages.dev)
+1. **Hard-conflict gate bypassed by Restore or Reopen.** Archive S-01 (or "Ask for more information"), add "Gannet Freight Services" as a current client in Rules and apply, then Restore (or Reopen decision). S-01 still shows Clear, "Approve memo" works and saves `approved`. The same rule on an untouched S-01 gives Hard with approval blocked.
+   Fix: `src/lib/actions.ts`, re-run checks with current rules in `reopen()` and `setArchived(false)` (keep hand-written memo, flag stale). Add e2e for both.
+2. **Only the first 8 opposing parties are checked.** New enquiry with `Aa; Bb; Cc; Dd; Ee; Ff; Gg; Hh; Orchard & Vale Foods` (9th is a current client) gives **Clear**.
+   Fix: `src/lib/conflicts.ts` `splitParties`, drop `.slice(0, 8)`, or reject more than 8 in `validateIntake` with a message.
+3. **An old model result can overwrite a newer Hard conflict.** Own key (mocked): run on S-01, type in the memo while waiting; with "Replace your edited memo?" open, apply the Gannet rule in a second tab; press Replace. Result goes Hard + stale -> Clear, stale flag gone, approval enabled.
+   Fix: `src/components/app/pages/matter.tsx` `LiveRun`, store the `sent` facts in `ask` and compare again in `replace()`; on mismatch keep the matter and say "run it again". Best also enforce in `applyRun`.
+
+## Other defects (fix in the same pass)
+| # | Severity | Defect | File and suggested fix |
+|---|---|---|---|
+| 4 | Medium | Activity log has no "enquiry sent to provider" entry when the result goes through the confirm dialog, the provider returns 401, or the run is cancelled, although the request had been started | `matter.tsx` `go()`: log when the request is sent |
+| 5 | Medium | "Nothing is saved or sent until one approves" is false: enquiries and drafts are saved in the browser, and with own key the enquiry goes to the provider before approval | `landing.tsx` (and similar line in `overview.tsx`): e.g. "No memo is approved without an attorney. With your own key, the enquiry text is sent to that provider when you press Run." |
+| 6 | Medium | At 360px, app pages show no "not legal advice" on screen (it sits in the hidden sidebar / drawer); queue, matter, history, rules and others also show no "fictional" outside memo text | `shell.tsx`: add a one-line footer in `main` below `lg` |
+| 7 | Medium | Opposing party in a non-Latin script ("ООО Ромашка") is reported **Clear** although it normalises to nothing; adding it to the conflicts list is refused with "Enter a name of up to 80 characters" | `conflicts.ts` `normalise`: keep Unicode letters (`\p{L}\p{N}`), or return Review "could not be checked" |
+| 8 | Medium | Competitor research lacks required UI/UX patterns and user praise/complaints (PRODUCT-UPGRADE step 1). The gap on reviews is disclosed | `research/COMPETITORS.md`: add a UI/UX column from public pages; add praise/complaints from a readable public source with links, or get Tech Lead to waive |
+| 9 | Low | Switching to Demo mode during a model run does not stop it; the model memo is still applied | `matter.tsx`: abort `ctl` when `ai.mode` leaves `byok` |
+| 10 | Low | Copy: "No usable breach date date, so no limitation date can be estimated" | `src/lib/triage.ts:38`: drop the second "date" when the anchor already ends with it |
+| 11 | Low | Undo of a rules change skips a matter edited meanwhile: rules revert, that matter keeps the Hard result, no message | `actions.ts` `undoChange`: re-check skipped matters (memo kept, stale) or say which were left |
+| 12 | Low | Review tick and "dates verified" tick stay ticked after approve then Reopen | `matter.tsx` `Gate`: clear both on reopen |
+| 13 | Low | An Incomplete matter (S-06) can still be approved (carried over from 06a5a92) | require a note or block in `validateApproval` |
+| 14 | Low | Own-model summary is not streamed (product bar asks for streaming) | use `streamChat` in `src/lib/llm.ts`, or state that it is not streamed |
+| 15 | Low | Intermittent React hydration error #418 on live `/` (about 2 to 4 per 30-40 loads); 0/40 on a local build; page still renders. Cause not found | reproduce with a dev-mode or source-mapped build of `landing.tsx` |
+
+## Passed
+- Clean clone: install, build (static), lint, typecheck, 56/56 unit tests, `npm audit` 0. Playwright 23/23 local and 23/23 live (includes axe, light/dark, 360/1280).
+- Live security headers and CSP present; unknown path 404; live JS chunk names match the local build (landing, matter, sign-in). No key-like strings or .env in tracked files or history.
+- Own key (mock): not found in localStorage, sessionStorage or cookies; sign-out and reset clear it (e2e). Only external request seen was the mocked provider call.
+- Markup in names, party, description and model reply did not execute; CSV matter file neutralises a formula name; share page has no inputs, stores nothing, payload has no name, email or enquiry text, bad links do not crash.
+- Roles: paralegal cannot approve; non-admins cannot apply rules, invite, connect, create keys or reset. Hard conflict blocked on a fresh matter; Review and date ticks enforced.
+- Hand-written memo survives reload and rules apply (marked stale). Reset asks first; Cancel keeps data. 18 kinds of damaged saved data: no error screen.
+- Onboarding, sign-out and signed-out deep link, queue search/filter/bulk assign/archive/undo, `/` `j` Enter, command palette, queue and daily CSV, History CSV/JSON, missing-matter state, simulated pages labelled (billing, integrations, team, activity), demo API key secret not saved.
+- No horizontal overflow on any route at 360 or 1280.
+- Competitors: 4 real products; MyCase prices and 10-day trial, and Clio Grow conflict wording, match their public pages today.
+
+## Design review (docs/design-review/qa2-{landing,queue,matter}-{1280,360}-{light,dark}.png)
+PASS. Identity: ledger-blue, serif headings with mono data labels, fits a law intake desk; not a default kit look. Type and spacing: consistent scale and grid, dark theme is designed. Empty states: present with next action (code and missing-matter view). Motion: restrained (not judged frame by frame). Copy: specific, fictional firm; see defects 5, 6, 10. Nit: names and types truncate in the landing chart and queue rows at 360.
+
+## Unverified
+Real AI provider (mock only; only the OpenAI path exercised), Firefox/Safari, real phone, Lighthouse, screen readers, full keyboard-only walkthrough, print/PDF output, Lead Docket and Intaker claims line by line.
+
+---
+
+# Earlier report (06a5a92, superseded)
+
 # QA: legalintake-ai 06a5a92 (live https://legalintake-ai.pages.dev)
 Reviewer: QA Engineer 2, 1 Dec 2026. **Verdict: PASS** (functional, security, design). No blocking fixes.
 
