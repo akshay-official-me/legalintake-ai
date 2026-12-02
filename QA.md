@@ -1,4 +1,22 @@
-# QA: LegalIntake AI, live 47cd6af (QA & Security Engineer, 2 Dec 2026)
+# QA: LegalIntake AI, live a686c84 (QA & Security Engineer, 2 Dec 2026)
+
+## Verdict: FAIL (1 blocker). This replaces the 47cd6af FAIL below.
+Design review: no generic AI look: re-check in progress
+
+## Blocker
+1. **An archived matter can be approved on out-of-date checks (rest of old blocker 1; I missed this route at 47cd6af).** Archive S-01, add "Gannet Freight Services" as current client in Rules and apply, open S-01 while still archived: it shows Clear, "Approve memo" is enabled and saves `approved`. Restore afterwards keeps the Clear approval. The same rule on an unarchived S-01 gives Hard.
+   Fix: `src/lib/actions.ts`, refuse `decide` (at least `approved`) on archived matters ("Restore it first", which re-checks), and disable the gate in `matter.tsx`; or re-check archived matters when rules change. Add unit + e2e.
+
+## Old blockers on live
+- 1 Restore: FIXED (Hard, hand-written memo kept and flagged stale, approval blocked). Reopen and Undo of a decision: FIXED (Hard, blocked).
+- 2 Parties beyond 8: FIXED (9th and 15th current client give Hard).
+- 3 Old model result over newer Hard (mocked): FIXED while waiting, with the dialog open, and with the pre-send dialog.
+
+Defects 4-15 and regression: in progress.
+
+---
+
+# Earlier report: live 47cd6af (QA & Security Engineer, 2 Dec 2026)
 
 ## Verdict: FAIL (3 blockers). This replaces the 06a5a92 PASS below.
 Design review: no generic AI look: **PASS**
