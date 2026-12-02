@@ -225,7 +225,7 @@ function Gate({ m }: { m: MatterRec }) {
   const level = m.run.conflicts.level;
   const hasDate = m.run.triage.limitation !== null || m.hearingDate !== "";
   // Ticks belong to the facts and results they were made against: any change asks for them again.
-  const basis = JSON.stringify([m.run.conflicts, m.run.triage, m.hearingDate]);
+  const basis = JSON.stringify([m.run.conflicts, m.run.triage, m.hearingDate, !!m.decision]);
   const [seen, setSeen] = useState(basis);
   if (seen !== basis) { setSeen(basis); setAck(false); setVerified(false); setErr(null); }
   const go = (o: Outcome) => {
@@ -245,7 +245,7 @@ function Gate({ m }: { m: MatterRec }) {
       ) : (
         <>
           <Field label="Assignee"><select className={inputCls} disabled={!edit} value={m.assignee} onChange={(e) => act((x) => assign(x, [m.id], e.target.value), `Assigned to ${e.target.value}`, true)}>{Array.from(new Set([...assignees(s.members), m.assignee])).map((o) => <option key={o}>{o}</option>)}</select></Field>
-          <Field label="Note" hint={level === "Review" ? "Required: how was the conflict cleared?" : "Optional. Saved with the decision."}><textarea className={`${inputCls} min-h-20`} maxLength={300} readOnly={!edit} value={m.note} onChange={(e) => { setErr(null); act((x) => saveNote(x, m.id, e.target.value)); }} /></Field>
+          <Field label="Note" hint={level === "Review" ? "Required: how was the conflict cleared?" : m.run.triage.tier === "Incomplete" ? "Required to approve: why approve with facts missing?" : "Optional. Saved with the decision."}><textarea className={`${inputCls} min-h-20`} maxLength={300} readOnly={!edit} value={m.note} onChange={(e) => { setErr(null); act((x) => saveNote(x, m.id, e.target.value)); }} /></Field>
           {level === "Hard" && <p className="rounded-sm border border-bad bg-bad-bg p-3 text-sm text-bad">Hard conflict: this matter cannot be approved. Decline it or ask for more information, and escalate to {s.settings.partner}.</p>}
           {level === "Review" && <label className="flex min-h-11 items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={ack} disabled={!can} onChange={(e) => setAck(e.target.checked)} />I reviewed the conflict matches above</label>}
           {hasDate && level !== "Hard" && <label className="flex min-h-11 items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={verified} disabled={!can} onChange={(e) => setVerified(e.target.checked)} />I verified the dates myself. The sample periods are not law.</label>}
@@ -273,7 +273,9 @@ function LiveRun({ m, edit }: { m: MatterRec; edit: boolean }) {
   const latest = useRef({ act, s, m });
   useEffect(() => { latest.current = { act, s, m }; }, [act, s, m]);
   const [ask, setAsk] = useState<{ run: Run | null; memo: string; sent: string } | null>(null);
-  useEffect(() => () => ctl.current?.abort(), []);
+  // Leaving own-key mode (or the page) stops the run, and a waiting result is dropped.
+  useEffect(() => () => ctl.current?.abort(), [ai.mode]);
+  if (ai.mode !== "byok" && ask) setAsk(null);
   if (ai.mode !== "byok") return null;
   const facts = (x: MatterRec) => JSON.stringify([x.matterType, x.keyDate, x.adverse, x.description, x.hearingDate, x.safety, x.run.conflicts, x.run.triage]);
   const CHANGED = "The matter changed while the model was working. Nothing changed. Run it again.";
@@ -284,13 +286,14 @@ function LiveRun({ m, edit }: { m: MatterRec; edit: boolean }) {
     setErr(null); setBusy(true);
     const c = new AbortController(); ctl.current = c;
     const sent = facts(m);
+    update((x) => addAudit(x, m.id, "enquiry sent to provider", ai.config!.provider));
     try {
       const run = await liveRun(s, m.id, liveDeps(ai.config, c.signal));
       if (c.signal.aborted) return;
       const now = latest.current;
       if (facts(now.m) !== sent) setErr(CHANGED);
       else if (!isFrozen(now.m) && handWritten(now.m) && now.m.memo !== agreed) setAsk({ run, memo: now.m.memo, sent });
-      else if (apply(run, agreed)) update((x) => addAudit(x, m.id, "enquiry sent to provider", ai.config!.provider));
+      else apply(run, agreed);
     } catch (e) { if (!c.signal.aborted) setErr(e instanceof Error ? e.message : "The live run failed."); }
     finally { setBusy(false); }
   };
@@ -299,7 +302,7 @@ function LiveRun({ m, edit }: { m: MatterRec; edit: boolean }) {
   const replace = () => { const p = ask!; setAsk(null); if (!p.run) void go(p.memo); else if (facts(latest.current.m) !== p.sent) setErr(CHANGED); else apply(p.run, p.memo); };
   return (
     <div className="space-y-2">
-      <p className="text-sm">This sends the matter type and the enquiry text to the provider you picked. Do not send real client information. Conflicts, dates and urgency stay rules.</p>
+      <p className="text-sm">This sends the matter type and the enquiry text to the provider you picked. Do not send real client information. Conflicts, dates and urgency stay rules. The summary arrives in one piece; it is not streamed.</p>
       {err && <ErrorBox onRetry={start}>{err}</ErrorBox>}
       {busy ? <div className="flex items-center gap-2"><p role="status" className="text-sm">Waiting for your model</p><Button variant="outline" onClick={() => { ctl.current?.abort(); setBusy(false); }}>Cancel</Button></div>
         : <Button disabled={!edit || isFrozen(m)} onClick={start}>Run with my model</Button>}

@@ -85,7 +85,7 @@ export function decide(s: State, id: string, outcome: Outcome, checks: Checks = 
   const o = open(s, id, "decide"); if ("error" in o) return fail(s, o.error);
   const m = o.m, who = me(s)!;
   if (outcome === "approved") {
-    const err = validateApproval({ memo: m.memo, attorney: who.name, note: m.note, conflict: m.run.conflicts.level, hasDeadline: m.run.triage.limitation !== null || m.hearingDate !== "", stale: !!m.stale, ...checks });
+    const err = validateApproval({ memo: m.memo, attorney: who.name, note: m.note, conflict: m.run.conflicts.level, hasDeadline: m.run.triage.limitation !== null || m.hearingDate !== "", stale: !!m.stale, incomplete: m.run.triage.tier === "Incomplete", ...checks });
     if (err) return fail(s, err);
   }
   const d = { outcome, by: who.name, at: nowIso(s), note: m.note.trim(), ...(outcome === "approved" ? { memo: m.memo } : {}) };
@@ -220,7 +220,8 @@ export function undoChange(latest: State, before: State, after: State): Result &
   count += members.length - n.members.length + (apiKeys.length - n.apiKeys.length);
   if (!count) return fail(latest, "Nothing to undo: it has changed since.");
   // Anything the undo reopened or left behind is checked against the rules now in force.
-  for (const id of n.order) { const m = n.matters[id]; if (!isFrozen(m) && !m.archived) n = put(n, refresh(n, m)); }
+  const rulesBack = n.rules !== latest.rules;
+  for (const id of n.order) { const m = n.matters[id]; if (!isFrozen(m) && !m.archived && (rulesBack || m !== latest.matters[id])) n = put(n, refresh(n, m)); }
   const done = after.audit[after.audit.length - 1];
   return { s: addAudit({ ...n, members, apiKeys }, done?.ref ?? "workspace", "undone", `Undid: ${done?.event ?? "last change"}`), skipped };
 }

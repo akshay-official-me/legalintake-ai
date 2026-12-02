@@ -133,7 +133,7 @@ export function validateIntake(f: IntakeForm, today: string): string | null {
   if (f.description.length > 2000) return "The description is too long (max 2000 characters).";
   return null;
 }
-export type Gate = { memo: string; attorney: string; note: string; conflict: Level; hasDeadline: boolean; ackConflict: boolean; verifiedDates: boolean; stale?: boolean };
+export type Gate = { memo: string; attorney: string; note: string; conflict: Level; hasDeadline: boolean; ackConflict: boolean; verifiedDates: boolean; stale?: boolean; incomplete?: boolean };
 /** The attorney gate. Declining and asking for more information are always open to an attorney; saving the memo needs all of this. */
 export function validateApproval(g: Gate): string | null {
   if (g.attorney.trim().length < 2 || g.attorney.length > 60) return "Enter the approving attorney's name (2 to 60 characters).";
@@ -145,6 +145,7 @@ export function validateApproval(g: Gate): string | null {
     if (!g.ackConflict) return "Tick the box to confirm you reviewed the conflict matches.";
     if (g.note.trim().length < 10) return "Record how the conflict was cleared in the note (at least 10 characters).";
   }
+  if (g.incomplete && g.note.trim().length < 10) return "This matter is incomplete. Write in the note why it can be approved (at least 10 characters).";
   if (g.hasDeadline && !g.verifiedDates) return "Tick the box to confirm you verified the dates yourself.";
   return null;
 }

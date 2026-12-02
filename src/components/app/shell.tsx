@@ -132,7 +132,7 @@ function Inner({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <UserMenu user={user} update={update} />
           </header>
-          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6" tabIndex={-1}>{children}</main>
+          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6" tabIndex={-1}>{children}<p className="no-print mt-8 border-t border-border pt-3 text-xs text-muted-foreground lg:hidden">Demo · fictional firm and sample data · not legal advice</p></main>
         </div>
       </div>
       <Palette open={palette} onClose={() => setPalette(false)} s={s} onReset={() => setResetting(true)} />

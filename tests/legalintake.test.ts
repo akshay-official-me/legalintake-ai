@@ -228,3 +228,23 @@ describe("QA blockers on 47cd6af", () => {
     expect(r.error).toMatch(/checks changed/); expect(r.s).toBe(s);
   });
 });
+describe("QA defects 7 to 13 on 47cd6af", () => {
+  it("7: names in other scripts are checked", () => {
+    expect(checkConflicts({ name: "A B", adverse: "ООО Ромашка" }, [{ name: "ооо ромашка", role: "current", matter: "T" }]).level).toBe("Hard");
+    expect(addEntry([], { name: "ООО Ромашка", role: "current", matter: "T" }).error).toBeUndefined();
+    expect(matchName("Zoë Café", "Zoe Cafe")).toBe("exact");
+  });
+  it("10: no doubled word in the missing-date reason", () => {
+    expect(triage({ matterType: "contract", keyDate: "", hearingDate: "", safety: false }).reasons[0]).not.toMatch(/date date/);
+  });
+  it("11: undoing a rules change re-checks a matter edited since", () => {
+    const before = as(), after = applyRules(before, { ...before.rules, list: [...before.rules.list, { name: "Gannet Freight Services", role: "current", matter: "T" }] }).s;
+    const later = saveMemo(after, "S-01", "Typed after").s;
+    expect(undoChange(later, before, after).s.matters["S-01"]).toMatchObject({ memo: "Typed after", run: { conflicts: { level: "Clear" } } });
+  });
+  it("13: an incomplete matter needs a written reason to approve", () => {
+    expect(as().matters["S-06"].run.triage.tier).toBe("Incomplete");
+    expect(decide(as(), "S-06", "approved", ok).error).toMatch(/incomplete/);
+    expect(decide(saveNote(as(), "S-06", "Dates confirmed by phone, memo is holding advice only.").s, "S-06", "approved", ok).error).toBeUndefined();
+  });
+});

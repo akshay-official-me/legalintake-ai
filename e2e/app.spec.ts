@@ -313,3 +313,40 @@ test("a model result waiting for confirmation is dropped if the checks change in
   await expect(memoBox(page)).toHaveValue("Typed while waiting");
   await expect(approve(page)).toBeDisabled();
 });
+
+test("a sent enquiry is logged even if the provider refuses it", async ({ page }) => {
+  await page.route("https://api.openai.com/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+  await signIn(page);
+  await matter(page, "S-01");
+  await ownKey(page);
+  await page.getByRole("button", { name: "Run with my model" }).click();
+  await expect(alert(page)).toBeVisible();
+  await page.goto("/app/activity/");
+  await expect(page.getByText("enquiry sent to provider").first()).toBeVisible();
+});
+
+test("switching to demo mode stops a model run", async ({ page }) => {
+  let release!: () => void;
+  await mockModel(page, new Promise<void>((r) => { release = r; }));
+  await signIn(page);
+  await matter(page, "S-01");
+  const before = await memoBox(page).inputValue();
+  await ownKey(page);
+  await page.getByRole("button", { name: "Run with my model" }).click();
+  await expect(page.getByText("Waiting for your model")).toBeVisible();
+  await page.getByRole("radio", { name: /Demo/ }).click();
+  release();
+  await page.waitForTimeout(500);
+  await expect(memoBox(page)).toHaveValue(before);
+});
+
+test("approval ticks are cleared after reopen; 360px pages say it is not legal advice", async ({ page }) => {
+  await signIn(page);
+  await matter(page, "S-01");
+  await verify(page).check();
+  await approve(page).click();
+  await page.getByRole("button", { name: "Reopen decision" }).click();
+  await expect(verify(page)).not.toBeChecked();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(page.locator("main").getByText("fictional firm and sample data · not legal advice")).toBeVisible();
+});

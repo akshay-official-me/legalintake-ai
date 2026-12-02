@@ -62,7 +62,7 @@ export function Overview() {
           <h2>Decision targets</h2>
           <p className="mt-1 text-sm text-muted-foreground">Sample targets from the moment an enquiry arrives. The workspace clock starts on 1 Dec 2026 (UTC) and runs from there.</p>
           <dl className="mt-3 space-y-2">{Object.entries(TARGET_H).map(([t, h]) => <div key={t} className="flex items-center justify-between rounded-sm bg-muted px-3 py-2 text-sm"><dt><TierBadge tier={t} /></dt><dd className="num">{h} h</dd></div>)}</dl>
-          <p className="mt-3 text-sm">Nothing is saved to a matter file or sent without an attorney. <Badge>Demo: nothing is sent</Badge></p>
+          <p className="mt-3 text-sm">No memo reaches the matter file without an attorney. Your edits are saved in this browser. <Badge>Demo: nothing is sent</Badge></p>
         </Card>
       </div>
     </>

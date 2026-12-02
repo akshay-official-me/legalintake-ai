@@ -5,7 +5,7 @@ export type ConflictResult = { level: Level; hits: Hit[]; checked: string[] };
 const SUFFIX = new Set(["ltd", "limited", "llp", "llc", "inc", "gmbh", "plc", "co", "corp", "the"]);
 
 export const normalise = (s: string) =>
-  s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((t) => t && !SUFFIX.has(t)).join(" ");
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter((t) => t && !SUFFIX.has(t)).join(" ");
 
 export function levenshtein(a: string, b: string): number {
   const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)] as number[]);

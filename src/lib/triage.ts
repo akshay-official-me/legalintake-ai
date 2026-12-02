@@ -35,7 +35,7 @@ export function triage(i: Pick<Intake, "matterType" | "keyDate" | "hearingDate" 
     else if (daysLeft <= urg) { raise("Urgent"); reasons.push(`Sample limitation date ${limitation} is ${daysLeft} days away (${urg} or fewer).`); }
     else { raise("Standard"); reasons.push(`Sample limitation date ${limitation} is ${daysLeft} days away (more than ${urg}).`); }
   } else {
-    reasons.push(`No usable ${mt?.anchor ?? "key"} date, so no limitation date can be estimated. Ask the prospect.`);
+    reasons.push(`No usable ${(mt?.anchor ?? "key").replace(/ date$/, "")} date, so no limitation date can be estimated. Ask the prospect.`);
   }
   const hear = i.hearingDate ? parseDate(i.hearingDate) : null;
   if (hear !== null) {

@@ -28,7 +28,7 @@ export function Landing() {
           <div className="min-w-0">
             <p className="num text-xs uppercase tracking-widest text-primary">Sample data · {FIRM}</p>
             <h1 id="hero-h" className="mt-3 text-4xl leading-[1.08] sm:text-5xl">Every enquiry triaged <span className="text-primary">before the clock is.</span></h1>
-            <p className="mt-4 max-w-md text-sm">A conflict check against the firm&apos;s list, a deadline estimate with its reasons, and a draft memo. An attorney decides. Nothing is saved or sent until one approves.</p>
+            <p className="mt-4 max-w-md text-sm">A conflict check against the firm&apos;s list, a deadline estimate with its reasons, and a draft memo. No memo is approved without an attorney. With your own key, the enquiry text goes to that provider when you press Run.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/signin/" className={`${cta} bg-primary text-primary-foreground`}>Open the live demo<Icon name="chevron" size={14} /></Link>
               <a href="#how" className={`${cta} border border-border bg-card`}>See how it works</a>
