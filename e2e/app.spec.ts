@@ -350,3 +350,18 @@ test("approval ticks are cleared after reopen; 360px pages say it is not legal a
   await page.setViewportSize({ width: 360, height: 800 });
   await expect(page.locator("main").getByText("fictional firm and sample data · not legal advice")).toBeVisible();
 });
+
+test("an archived matter cannot be decided; restoring re-checks it", async ({ page }) => {
+  await signIn(page);
+  await matter(page, "S-01");
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await addClient(page, "Gannet Freight Services");
+  await matter(page, "S-01");
+  await expect(page.getByText("Archived: no decision can be made.")).toBeVisible();
+  await expect(approve(page)).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Decline" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Ask for more information" })).toBeDisabled();
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Conflict matches" })).toContainText("Gannet Freight Services");
+  await expect(approve(page)).toBeDisabled();
+});

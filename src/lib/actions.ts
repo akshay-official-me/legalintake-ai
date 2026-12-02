@@ -84,6 +84,7 @@ export function decide(s: State, id: string, outcome: Outcome, checks: Checks = 
   if (!allowed(s, "decide")) return fail(s, "Only an attorney or partner can decide a matter.");
   const o = open(s, id, "decide"); if ("error" in o) return fail(s, o.error);
   const m = o.m, who = me(s)!;
+  if (m.archived) return fail(s, "This matter is archived, so its checks may be out of date. Restore it first.");
   if (outcome === "approved") {
     const err = validateApproval({ memo: m.memo, attorney: who.name, note: m.note, conflict: m.run.conflicts.level, hasDeadline: m.run.triage.limitation !== null || m.hearingDate !== "", stale: !!m.stale, incomplete: m.run.triage.tier === "Incomplete", ...checks });
     if (err) return fail(s, err);
@@ -211,6 +212,8 @@ export function undoChange(latest: State, before: State, after: State): Result &
     // The memo, the checks and the decision belong together: put back all of them or none.
     if (!same(b.run, a.run) && !(same(l.run, a.run) && same(l.memo, a.memo) && same(l.decision, a.decision))) { skipped++; continue; }
     if (!same(l.decision, a.decision) && !same(b.assignee, a.assignee)) { skipped++; continue; }
+    // A withdrawn decision comes back only while the matter and its checks are as the reopen left them.
+    if (b.decision && !a.decision && !(same(l.run, a.run) && same(l.memo, a.memo) && checksOf(demoRun(intakeOf(l), ctxOf(latest))) === checksOf(a.run))) { skipped++; continue; }
     const r = revert(l, b, a);
     if (r.kept) skipped++;
     if (r.count) { n = put(n, r.value as unknown as MatterRec); count++; }

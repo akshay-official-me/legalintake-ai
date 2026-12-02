@@ -248,3 +248,23 @@ describe("QA defects 7 to 13 on 47cd6af", () => {
     expect(decide(saveNote(as(), "S-06", "Dates confirmed by phone, memo is holding advice only.").s, "S-06", "approved", ok).error).toBeUndefined();
   });
 });
+describe("QA re-test on a686c84", () => {
+  const withClient = (s: State) => applyRules(s, { ...s.rules, list: [...s.rules.list, { name: "Gannet Freight Services", role: "current", matter: "HP-TEST" }] }).s;
+  it("an archived matter cannot be decided until it is restored and re-checked", () => {
+    const a = withClient(setArchived(as(), ["S-01"], true).s);
+    for (const o of ["approved", "info", "declined"] as const) { const r = decide(a, "S-01", o, ok); expect(r.error).toMatch(/Restore it first/); expect(r.s).toBe(a); }
+    const back = setArchived(a, ["S-01"], false).s;
+    expect(decide(back, "S-01", "approved", ok).error).toMatch(/Hard/);
+  });
+  it("undoing a reopen does not bring an approval back after the checks changed", () => {
+    const approved = decide(as(), "S-01", "approved", ok).s;
+    const opened = reopen(approved, "S-01").s;
+    expect(undoChange(opened, approved, opened).s.matters["S-01"].decision?.outcome).toBe("approved");
+    for (const later of [withClient(opened), withClient(setArchived(opened, ["S-01"], true).s)]) expect(undoChange(later, approved, opened).s.matters["S-01"].decision).toBeUndefined();
+  });
+  it("an opposing party with nothing to compare is Review, never Clear", () => {
+    for (const adverse of ["???", "Nobody Known; --"]) { const r = checkConflicts({ name: "Some One", adverse }); expect(r.level).toBe("Review"); expect(r.unchecked).toHaveLength(1); }
+    const s = editFacts(as(), "S-01", { matterType: "injury", keyDate: "2024-12-09", adverse: "???", description: "Something happened to me at the depot.", hearingDate: "", safety: false });
+    expect(s.s.matters["S-01"].memo).toMatch(/could not be checked/);
+  });
+});

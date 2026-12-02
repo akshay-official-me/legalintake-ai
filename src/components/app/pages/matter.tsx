@@ -76,7 +76,8 @@ function Detail({ m }: { m: MatterRec }) {
           <Card className="rise">
             <h2 className="flex items-center gap-2"><ScaleIcon />Conflict check <ConflictBadge level={c.level} /></h2>
             <p className="mt-2 text-xs text-muted-foreground">Names checked: {c.checked.join("; ") || "none"}. Compared with the sample conflicts list on the <Link href="/app/rules/" className="underline underline-offset-4">Rules page</Link>.</p>
-            {c.hits.length === 0 ? <p className="mt-2 text-sm">No match on the sample list. A clear result is not a conflict clearance.</p> : (
+            {c.unchecked && <p className="mt-2 break-words text-sm">Review: could not be checked: {c.unchecked.join("; ")}. Correct the opposing party in the facts.</p>}
+            {c.hits.length === 0 ? !c.unchecked && <p className="mt-2 text-sm">No match on the sample list. A clear result is not a conflict clearance.</p> : (
               <ul aria-label="Conflict matches" className="mt-2 space-y-2">{c.hits.map((h, i) => (
                 <li key={i} className="rounded-sm border border-border p-3 text-sm">
                   <p className="flex flex-wrap items-center gap-2"><Badge tone={h.level === "Hard" ? "bad" : h.level === "Review" ? "warn" : "info"}>{h.level}</Badge><span className="break-words font-medium">{h.party}</span><span className="text-xs text-muted-foreground">{h.how === "exact" ? "exact name" : "similar spelling"}</span></p>
@@ -225,7 +226,7 @@ function Gate({ m }: { m: MatterRec }) {
   const level = m.run.conflicts.level;
   const hasDate = m.run.triage.limitation !== null || m.hearingDate !== "";
   // Ticks belong to the facts and results they were made against: any change asks for them again.
-  const basis = JSON.stringify([m.run.conflicts, m.run.triage, m.hearingDate, !!m.decision]);
+  const basis = JSON.stringify([m.run.conflicts, m.run.triage, m.hearingDate, !!m.decision, m.archived]);
   const [seen, setSeen] = useState(basis);
   if (seen !== basis) { setSeen(basis); setAck(false); setVerified(false); setErr(null); }
   const go = (o: Outcome) => {
@@ -250,11 +251,12 @@ function Gate({ m }: { m: MatterRec }) {
           {level === "Review" && <label className="flex min-h-11 items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={ack} disabled={!can} onChange={(e) => setAck(e.target.checked)} />I reviewed the conflict matches above</label>}
           {hasDate && level !== "Hard" && <label className="flex min-h-11 items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" checked={verified} disabled={!can} onChange={(e) => setVerified(e.target.checked)} />I verified the dates myself. The sample periods are not law.</label>}
           <p className="text-xs text-muted-foreground">{can ? `Decisions are recorded as ${me(s)!.name}.` : "Only an attorney or partner can decide."}</p>
+          {m.archived && <p className="rounded-sm bg-muted p-3 text-sm">Archived: no decision can be made. Restore it first, which re-runs the checks.</p>}
           {err && <p role="alert" className="text-sm text-bad">{err}</p>}
           <div className="no-print flex flex-wrap gap-2">
-            <Button disabled={!can || level === "Hard" || !!m.stale} onClick={() => go("approved")}><CheckIcon />Approve memo</Button>
-            <Button variant="outline" disabled={!can} onClick={() => go("info")}>Ask for more information</Button>
-            <Button variant="danger" disabled={!can} onClick={() => go("declined")}>Decline</Button>
+            <Button disabled={!can || m.archived || level === "Hard" || !!m.stale} onClick={() => go("approved")}><CheckIcon />Approve memo</Button>
+            <Button variant="outline" disabled={!can || m.archived} onClick={() => go("info")}>Ask for more information</Button>
+            <Button variant="danger" disabled={!can || m.archived} onClick={() => go("declined")}>Decline</Button>
           </div>
         </>
       )}

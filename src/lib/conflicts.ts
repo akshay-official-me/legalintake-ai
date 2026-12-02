@@ -1,7 +1,7 @@
 import { CLIENTS, type ClientEntry } from "./data";
 export type Level = "Clear" | "Review" | "Hard";
 export type Hit = { party: string; entry: ClientEntry; how: "exact" | "similar"; level: "Info" | "Review" | "Hard"; reason: string };
-export type ConflictResult = { level: Level; hits: Hit[]; checked: string[] };
+export type ConflictResult = { level: Level; hits: Hit[]; checked: string[]; unchecked?: string[] };
 const SUFFIX = new Set(["ltd", "limited", "llp", "llc", "inc", "gmbh", "plc", "co", "corp", "the"]);
 
 export const normalise = (s: string) =>
@@ -29,6 +29,8 @@ const LEVEL_RANK = { Info: 0, Review: 1, Hard: 2 } as const;
 export function checkConflicts(i: { name: string; adverse: string }, list: ClientEntry[] = CLIENTS, maxEdits = 2): ConflictResult {
   const hits: Hit[] = [];
   const adverse = splitParties(i.adverse);
+  // A name with no letters or digits left cannot be compared, so it must never read as Clear.
+  const unchecked = adverse.filter((p) => !normalise(p));
   for (const e of list) {
     for (const p of adverse) {
       const how = matchName(p, e.name, maxEdits); if (!how) continue;
@@ -43,5 +45,6 @@ export function checkConflicts(i: { name: string; adverse: string }, list: Clien
     }
   }
   const top = hits.reduce<"Info" | "Review" | "Hard" | null>((m, h) => (m === null || LEVEL_RANK[h.level] > LEVEL_RANK[m] ? h.level : m), null);
-  return { level: top === "Hard" ? "Hard" : top === "Review" ? "Review" : "Clear", hits, checked: [i.name, ...adverse] };
+  const level = top === "Hard" ? "Hard" : top === "Review" || unchecked.length ? "Review" : "Clear";
+  return { level, hits, checked: [i.name, ...adverse.filter((p) => normalise(p))], ...(unchecked.length ? { unchecked } : {}) };
 }
