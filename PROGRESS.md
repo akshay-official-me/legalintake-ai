@@ -10,3 +10,4 @@ QA round 3: archived matters take no decision (restore re-checks); undo of a reo
 Next: nothing blocking; the QA low on 35b7e87 (damaged conflicts.unchecked) is fixed: such a matter is dropped like other damaged rows. 67 unit, 31 browser + axe.
 QA (2 Dec): fba467c PASS live, Chromium + Firefox; 2 pre-existing lows at top of QA.md.
 Unverified: BYOK against a real provider (mock only), WebKit, Lighthouse, screen readers, real phone.
+Verified (5 Dec 2026 UTC): redesign live and matches the local build's markup; tests green locally; /data/brand/demo-screens retaken from live. Design QA re-score pending.
