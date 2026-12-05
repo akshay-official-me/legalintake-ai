@@ -73,7 +73,7 @@ export function HBars({ rows, label, emphasise = 0, unit = "" }: { rows: { label
 /** Stat tile: number first, plain-language label, optional delta line. */
 export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "ok" | "bad" }) {
   return (
-    <div className="rounded-sm border border-border bg-card p-4">
+    <div className="border-t-2 border-foreground pt-2">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="tnum mt-1 font-display text-3xl font-semibold">{value}</p>
       {sub && <p className={`mt-0.5 text-xs ${tone === "ok" ? "text-ok" : tone === "bad" ? "text-bad" : "text-muted-foreground"}`}>{sub}</p>}

@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge, Button, Card, Dialog, Empty, ErrorBox, Field, inputCls } from "@/components/kit/ui";
-import { CheckIcon, ClockIcon, Icon, ScaleIcon } from "@/components/kit/icons";
+import { CheckIcon, Icon } from "@/components/kit/icons";
 import { AIModePanel } from "@/components/kit/ai-mode-panel";
 import { useToast } from "@/components/kit/toast";
 import { applyRun, assign, decide, editFacts, handWritten, isFrozen, keepMemo, liveRun, regenerate, reopen, saveMemo, saveNote, setArchived, toggleStar, type Facts } from "@/lib/actions";
@@ -15,9 +15,10 @@ import { MAX_MEMO, OUTCOME_LABEL, addAudit, allowed, markStep, me, type MatterRe
 import { evidenceSegments } from "@/lib/evidence";
 import { download, memoText } from "@/lib/exporter";
 import { liveDeps } from "@/lib/live";
-import { typeLabel } from "@/lib/queue";
+import { slaOf, statusOf, typeLabel } from "@/lib/queue";
 import { encodeShare, summaryOf } from "@/lib/share";
-import { ConflictBadge, RoleNote, SlaBadge, StatusBadge, TierBadge } from "../parts";
+import { ConflictBadge, RoleNote, StatusBadge, TierBadge } from "../parts";
+import { tierColour } from "../docket-board";
 import { useAct, useWorkspace } from "../workspace";
 import { assignees } from "./queue";
 
@@ -31,14 +32,13 @@ export function MatterPage() {
 }
 
 function Detail({ m }: { m: MatterRec }) {
-  const { s, update, setCrumb } = useWorkspace();
+  const { s, update, now } = useWorkspace();
   const act = useAct();
   const toast = useToast();
   const edit = allowed(s, "edit");
   const run = m.run, t = run.triage, c = run.conflicts;
   const conf = confidenceOf(run);
   const index = s.order.indexOf(m.id);
-  useEffect(() => { setCrumb(`${m.id} · ${m.name}`); return () => setCrumb(null); }, [m.id, m.name, setCrumb]);
   useEffect(() => {
     if (!s.onboarding.steps.open) update((x) => markStep(x, "open"));
     else if (c.level === "Hard" && !s.onboarding.steps.conflict) update((x) => markStep(x, "conflict"));
@@ -53,13 +53,9 @@ function Detail({ m }: { m: MatterRec }) {
   return (
     <div className="space-y-4">
       <p className="print-only num text-xs">LegalIntake AI portfolio demo · SAMPLE data · not legal advice · status: {m.decision ? OUTCOME_LABEL[m.decision.outcome] : "NOT APPROVED"}</p>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="break-words text-3xl sm:text-4xl">{m.name}</h1>
-          <p className="num mt-1 break-all text-xs text-muted-foreground">{m.id} · {typeLabel(m.matterType)} · {m.email} · received {m.received} UTC</p>
-          <div className="mt-2 flex flex-wrap gap-1.5"><TierBadge tier={t.tier} /><ConflictBadge level={c.level} /><StatusBadge m={m} /><SlaBadge m={m} />{m.custom && <Badge>added by you</Badge>}</div>
-        </div>
-        <div className="no-print flex flex-wrap gap-2">
+      <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]">
+        <p><Link href="/app/" className="inline-flex min-h-11 items-center underline underline-offset-4">← Docket</Link><span className="num ml-3 text-muted-foreground">{m.id}</span></p>
+        <div className="flex max-w-full gap-1.5 overflow-x-auto p-1 [&>*]:shrink-0">
           {index > 0 && <Link className={btnLink} href={`/app/matter/?id=${s.order[index - 1]}`}>Previous</Link>}
           {index < s.order.length - 1 && <Link className={btnLink} href={`/app/matter/?id=${s.order[index + 1]}`}>Next</Link>}
           <Button variant="outline" disabled={!edit} aria-pressed={m.starred} onClick={() => act((x) => toggleStar(x, m.id))}><Icon name="star" size={16} fill={m.starred ? "currentColor" : "none"} />{m.starred ? "Starred" : "Star"}</Button>
@@ -68,54 +64,91 @@ function Detail({ m }: { m: MatterRec }) {
           <Button variant="outline" disabled={!edit} onClick={() => act((x) => setArchived(x, [m.id], !m.archived), m.archived ? "Restored" : "Archived", true)}>{m.archived ? "Restore" : "Archive"}</Button>
         </div>
       </div>
+      <div className="masthead flex flex-wrap items-end justify-between gap-3 pb-3">
+        <div className="min-w-0">
+          <h1 className="break-words text-3xl sm:text-4xl">{m.name} <span className="text-muted-foreground">v. {m.adverse || "party not given"}</span></h1>
+          <p className="mt-1 text-[15px]">{typeLabel(m.matterType)} · received {m.received} UTC{m.custom ? " · added by you" : ""}</p>
+          <p className="num mt-0.5 break-words text-xs text-muted-foreground">{m.email.split("@")[0]}<wbr />@{m.email.split("@")[1]}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <TierBadge tier={t.tier} /><ConflictBadge level={c.level} />
+          <span className="text-[13px] text-muted-foreground">{statusOf(m)} · {slaOf(m, now).label}</span>
+        </div>
+      </div>
       <RoleNote need="decide" />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <div className="min-w-0 space-y-4">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[19rem_minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-5 lg:col-start-1 xl:row-start-1">
           <FactsCard m={m} edit={edit} />
-          <Card className="rise">
-            <h2 className="flex items-center gap-2"><ScaleIcon />Conflict check <ConflictBadge level={c.level} /></h2>
-            <p className="mt-2 text-xs text-muted-foreground">Names checked: {c.checked.join("; ") || "none"}. Compared with the sample conflicts list on the <Link href="/app/rules/" className="underline underline-offset-4">Rules page</Link>.</p>
-            {c.unchecked && <p className="mt-2 break-words text-sm">Review: could not be checked: {c.unchecked.join("; ")}. Correct the opposing party in the facts.</p>}
-            {c.hits.length === 0 ? !c.unchecked && <p className="mt-2 text-sm">No match on the sample list. A clear result is not a conflict clearance.</p> : (
-              <ul aria-label="Conflict matches" className="mt-2 space-y-2">{c.hits.map((h, i) => (
-                <li key={i} className="rounded-sm border border-border p-3 text-sm">
-                  <p className="flex flex-wrap items-center gap-2"><Badge tone={h.level === "Hard" ? "bad" : h.level === "Review" ? "warn" : "info"}>{h.level}</Badge><span className="break-words font-medium">{h.party}</span><span className="text-xs text-muted-foreground">{h.how === "exact" ? "exact name" : "similar spelling"}</span></p>
-                  <p className="mt-1 break-words">{h.reason}</p>
-                  <p className="num mt-1 break-words text-xs text-muted-foreground">Source: list entry &ldquo;{h.entry.name}&rdquo; · {h.entry.role} · {h.entry.matter}</p>
-                </li>
-              ))}</ul>
-            )}
-          </Card>
-          <Card>
-            <h2 className="flex items-center gap-2"><ClockIcon />Urgency <TierBadge tier={t.tier} /></h2>
-            {t.limitation && <p className="num mt-2 text-2xl">{t.limitation} <span className="text-sm text-muted-foreground">sample limitation date · {t.daysLeft} days from {SAMPLE_TODAY}</span></p>}
-            <ul aria-label="Urgency reasons" className="mt-2 list-disc space-y-1 pl-5 text-sm">{t.reasons.map((r) => <li key={r} className="break-words">{r}</li>)}</ul>
-            <p className="mt-2 text-xs text-muted-foreground">{t.basis}</p>
-            <p className="mt-3 text-sm">Confidence: <strong>{conf.level}</strong>. <span className="text-muted-foreground">{conf.why}</span></p>
-            {run.missing.length > 0 && <p className="mt-2 rounded-sm bg-muted p-3 text-sm">Ask the prospect for: {run.missing.join("; ")}.</p>}
-          </Card>
-          <Card>
-            <h2>Run trace</h2>
-            <ol aria-label="Agent steps" className="mt-3 space-y-2">
-              {run.steps.map((x) => (
-                <li key={x.n} className="rounded-sm bg-muted p-3 text-sm">
-                  <div className="flex flex-wrap items-center gap-2"><span className="num text-xs">{x.n}</span><span className="num font-medium">{x.tool}</span><Badge className="!text-foreground">{x.source === "sample-data" ? "sample list, no lookup" : x.source === "llm" ? "your LLM" : x.source === "heuristic" ? "excerpt, not an LLM" : "rules"}</Badge></div>
-                  <p className="mt-1 break-words text-xs">in: {x.input}</p><p className="mt-0.5 break-words">{x.output}</p>
-                </li>
-              ))}
-            </ol>
-          </Card>
         </div>
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-5 lg:col-start-1 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <MemoCard m={m} edit={edit} />
-          <Gate m={m} />
-          <details className="no-print rounded-sm border border-border bg-card px-5">
+          <details className="no-print border border-border bg-card px-4">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Summarise the facts with your own model (optional)</summary>
             <div className="space-y-3 pb-5"><AIModePanel /><LiveRun m={m} edit={edit} /></div>
           </details>
         </div>
+        <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3">
+          <section className="rise border-t-2 border-foreground pt-3">
+            <h2>Limitation</h2>
+            {t.limitation ? <p className="mt-1"><span className="font-display text-4xl" style={{ color: tierColour(t.tier) }}>{t.daysLeft} days</span><span className="block text-[13px] text-muted-foreground">to {t.limitation}, a sample date, counted from {SAMPLE_TODAY}</span></p> : <p className="mt-1 text-sm">No date can be computed yet.</p>}
+            <ul aria-label="Urgency reasons" className="mt-2 list-disc space-y-1 pl-5 text-sm">{t.reasons.map((r) => <li key={r} className="break-words">{r}</li>)}</ul>
+            <p className="mt-2 text-[13px] text-muted-foreground">{t.basis}</p>
+            <p className="mt-2 text-sm">Confidence: <strong>{conf.level}</strong>. <span className="text-muted-foreground">{conf.why}</span></p>
+            {run.missing.length > 0 && <p className="mt-2 bg-muted p-3 text-sm">Ask the prospect for: {run.missing.join("; ")}.</p>}
+          </section>
+          <section className="border-t-2 border-foreground pt-3">
+            <h2>Conflict check</h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">Names checked: {c.checked.join("; ") || "none"}. Compared with the sample list on the <Link href="/app/rules/" className="underline underline-offset-4">Rules page</Link>.</p>
+            {c.unchecked && <p className="mt-2 break-words text-sm">Review: could not be checked: {c.unchecked.join("; ")}. Correct the opposing party in the facts.</p>}
+            {c.hits.length === 0 ? !c.unchecked && <p className="mt-2 text-sm">No match on the sample list. A clear result is not a conflict clearance.</p> : (
+              <ul aria-label="Conflict matches" className="mt-2 space-y-2">{c.hits.map((h, i) => (
+                <li key={i} className="border border-border bg-card p-3 text-sm">
+                  <p className="flex flex-wrap items-center gap-2"><Badge tone={h.level === "Hard" ? "bad" : h.level === "Review" ? "warn" : "info"}>{h.level}</Badge><span className="break-words font-semibold">{h.party}</span><span className="text-[13px] text-muted-foreground">{h.how === "exact" ? "exact name" : "similar spelling"}</span></p>
+                  <p className="mt-1 break-words">{h.reason}</p>
+                  <p className="mt-1 break-words text-[13px] text-muted-foreground">Source: list entry &ldquo;{h.entry.name}&rdquo; · {h.entry.role} · {h.entry.matter}</p>
+                </li>
+              ))}</ul>
+            )}
+          </section>
+          <Gate m={m} />
+        </div>
+        <section className="min-w-0 border-t-2 border-foreground pt-3 lg:col-start-1 xl:row-start-2">
+          <h2>How it was checked</h2>
+          <ol aria-label="Agent steps" className="mt-2 divide-y divide-border">
+            {run.steps.map((x) => (
+              <li key={x.n} className="py-2.5 text-sm">
+                <p><span className="font-semibold">{x.n}. {STEP_LABEL[x.tool] ?? x.tool}</span> <span className="text-[13px] text-muted-foreground">· {x.source === "sample-data" ? "sample list, no lookup" : x.source === "llm" ? "your LLM" : x.source === "heuristic" ? "excerpt, not an LLM" : "rules"}</span></p>
+                <p className="mt-0.5 break-words">{x.output}</p>
+                <p className="mt-0.5 break-words text-[13px] text-muted-foreground">Read: {x.input}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
+    </div>
+  );
+}
+
+const STEP_LABEL: Record<string, string> = { intake_check: "Read the enquiry", conflict_check: "Checked for conflicts", deadline_triage: "Dated the urgency", draft_memo: "Drafted the memo" };
+
+/** The memo text laid out as a memorandum: title, reference block, numbered headings and lists. Display only. */
+function Typeset({ text }: { text: string }) {
+  const lines = text.split("\n");
+  const titled = lines[0]?.startsWith("MEMORANDUM");
+  const blank = lines.indexOf("");
+  const headEnd = titled ? (blank < 0 ? lines.length : blank) : 0;
+  return (
+    <div className="memo break-words">
+      {lines.map((l, i) => {
+        if (i === 0 && titled) return <p key={i} className="mb-3 border-b border-foreground pb-2 text-base font-bold tracking-wide">{l}</p>;
+        if (!l.trim()) return <div key={i} className="h-2" />;
+        const field = i < headEnd ? /^([^:]{2,30}): (.*)$/.exec(l) : null;
+        if (field) return <p key={i} className="whitespace-pre-wrap leading-6"><span className="text-muted-foreground">{field[1]}:</span> {field[2]}</p>;
+        if (/^\d+\. /.test(l)) return <h3 key={i} className="mt-1 !font-bold">{l}</h3>;
+        if (l.startsWith("- ")) return <p key={i} className="pl-4 -indent-3">• {l.slice(2)}</p>;
+        return <p key={i}>{l}</p>;
+      })}
     </div>
   );
 }
@@ -132,7 +165,7 @@ function FactsCard({ m, edit }: { m: MatterRec; edit: boolean }) {
   const mt = MATTER_TYPES.find((t) => t.id === f.matterType)!;
   const set = (k: Exclude<keyof Facts, "safety">) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
-    <Card>
+    <section className="border-t-2 border-foreground pt-3">
       <h2>The enquiry</h2>
       {editing && edit && !isFrozen(m) ? (
         <form noValidate className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); if (act((x) => editFacts(x, m.id, f), "Checks re-run on the new facts", true)) setEditing(false); }}>
@@ -148,7 +181,7 @@ function FactsCard({ m, edit }: { m: MatterRec; edit: boolean }) {
         </form>
       ) : (
         <>
-          <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
             {[["Opposing party", m.adverse || "not given"], [MATTER_TYPES.find((t) => t.id === m.matterType)!.keyLabel, m.keyDate || "not given"], ["Hearing date", m.hearingDate || "none given"], ["Safety concern", m.safety ? "raised" : "not raised"]].map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{v}</dd></div>)}
           </dl>
           <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm"><Marked text={m.description} adverse={m.adverse} /></p>
@@ -157,7 +190,7 @@ function FactsCard({ m, edit }: { m: MatterRec; edit: boolean }) {
           {isFrozen(m) && <p className="mt-1 text-xs text-muted-foreground">Reopen the decision to edit or re-run.</p>}
         </>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -174,6 +207,7 @@ function MemoCard({ m, edit }: { m: MatterRec; edit: boolean }) {
   const { s } = useWorkspace();
   const act = useAct();
   const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [typed, setTyped] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const stop = () => { if (timer.current) clearInterval(timer.current); timer.current = null; setTyped(null); };
@@ -190,9 +224,9 @@ function MemoCard({ m, edit }: { m: MatterRec; edit: boolean }) {
   const approved = m.decision?.outcome === "approved";
   const shown = approved ? m.decision!.memo ?? "" : m.memo;
   return (
-    <Card className="sheet space-y-3 !pl-6">
+    <section className="paper space-y-4 px-5 py-5 sm:px-9 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2>Draft memo</h2><span className={`stamp ${approved ? "text-ok" : "text-bad"}`}>{approved ? "Approved (demo)" : "Not approved"}</span></div>
-      <p className="text-xs text-muted-foreground">{m.run.summarySource === "llm" ? "Fact summary written by your model; the rest is rules." : "Template and an excerpt of the enquiry, not an LLM."}{handWritten(m) ? " Edited by hand." : ""}</p>
+      <p className="text-[13px] text-muted-foreground">{m.run.summarySource === "llm" ? "Fact summary written by your model; the rest is rules." : "Template and an excerpt of the enquiry, not an LLM."}{handWritten(m) ? " Edited by hand." : ""}</p>
       {m.stale && !frozen && (
         <div role="alert" className="space-y-2 rounded-sm border border-warn bg-warn-bg p-3 text-sm">
           <p>The checks changed after this memo was edited. Your text was kept and may be out of date. Approval is blocked until you choose.</p>
@@ -201,18 +235,19 @@ function MemoCard({ m, edit }: { m: MatterRec; edit: boolean }) {
       )}
       {typed !== null ? (
         <><p className="caret num min-h-72 whitespace-pre-wrap break-words text-xs">{m.memo.slice(0, typed)}</p><p className="text-xs text-muted-foreground">Revealing the finished template.</p><Button size="sm" variant="ghost" onClick={stop}>Show all</Button></>
-      ) : frozen ? (
-        <p className="num whitespace-pre-wrap break-words text-xs">{shown}</p>
+      ) : editing && !frozen ? (
+        <label className="no-print block text-sm">Memo text (editable)<textarea className={`${inputCls} num mt-1 min-h-[34rem] !text-xs leading-relaxed`} maxLength={MAX_MEMO} readOnly={!edit} value={m.memo} onChange={(e) => { act((x) => saveMemo(x, m.id, e.target.value)); }} /></label>
       ) : (
-        <label className="no-print block text-sm">Memo text (editable)<textarea className={`${inputCls} num mt-1 min-h-80 !text-xs leading-relaxed`} maxLength={MAX_MEMO} readOnly={!edit} value={m.memo} onChange={(e) => { act((x) => saveMemo(x, m.id, e.target.value)); }} /></label>
+        <div className={editing ? "" : "no-print"}><Typeset text={shown} /></div>
       )}
-      {!frozen && <p className="print-only num whitespace-pre-wrap text-xs">DRAFT, NOT APPROVED:{"\n"}{m.memo}</p>}
-      <div className="no-print flex flex-wrap gap-2">
+      {frozen ? <div className="print-only"><Typeset text={shown} /></div> : <p className="print-only num whitespace-pre-wrap text-xs">DRAFT, NOT APPROVED:{"\n"}{m.memo}</p>}
+      <div className="no-print flex flex-wrap gap-2 border-t border-border pt-4">
+        {!frozen && <Button disabled={!edit} variant="outline" onClick={() => setEditing(!editing)}><Icon name="edit" size={16} />{editing ? "Done editing" : "Edit memo"}</Button>}
         <Button variant="outline" onClick={() => download(`legalintake-${m.id}-memo.txt`, "text/plain", memoText(m))}><Icon name="download" size={16} />Memo .txt</Button>
         <Button variant="ghost" disabled={!edit || frozen} onClick={() => (handWritten(m) ? setAsking(true) : replace())}><Icon name="refresh" size={16} />Regenerate</Button>
       </div>
       <ReplaceDialog open={asking} onKeep={() => setAsking(false)} onReplace={replace} />
-    </Card>
+    </section>
   );
 }
 
@@ -235,7 +270,7 @@ function Gate({ m }: { m: MatterRec }) {
     if (!r.error) act((x) => decide(x, m.id, o, { ackConflict: ack, verifiedDates: verified }), o === "approved" ? "Memo approved. Demo: saved in this browser only." : OUTCOME_LABEL[o], true);
   };
   return (
-    <Card className="space-y-3 border-primary">
+    <Card className="space-y-3 border-2 border-primary">
       <h2>Attorney approval</h2>
       {m.decision ? (
         <>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { SiteShell } from "@/components/kit/site-shell";
 import { Icon } from "@/components/kit/icons";
+import { DocketHead, Line, cols, tierColour } from "@/components/app/docket-board";
 import { FIRM, INTAKES, SAMPLE_TODAY } from "@/lib/data";
 import { demoRun } from "@/lib/agent";
 import { evidenceSegments } from "@/lib/evidence";
@@ -11,68 +12,67 @@ import { TIER_RANK, typeLabel } from "@/lib/queue";
 const RANKED = INTAKES.map((i) => ({ i, r: demoRun(i) })).sort((a, b) => TIER_RANK[b.r.triage.tier] - TIER_RANK[a.r.triage.tier] || (a.r.triage.daysLeft ?? 9e9) - (b.r.triage.daysLeft ?? 9e9));
 const TOP = RANKED[0];
 const cta = "inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-5 text-sm font-semibold";
-const tierColour = (t: string) => (t === "Critical" ? "var(--bad)" : t === "Urgent" ? "var(--warm)" : "var(--primary)");
 const FEATURES = [
-  ["filter", "A queue ordered by urgency", "Search, filter, assign and archive in bulk. Each enquiry carries the reasons for its urgency."],
-  ["shield", "Conflict check that cites its entry", "Exact and near-spelling matches against a sample list, with the entry that caused each hit."],
-  ["check", "An attorney gate", "Hard conflicts cannot be approved. Review hits need a tick and a note. Dates must be verified by a person."],
-  ["edit", "Your words are not overwritten", "Memos are editable. If the checks change later, your text is kept and flagged."],
-  ["download", "A file you can take away", "Matter file as CSV or JSON, memo as text, printable sheets and name-free share links."],
-  ["link", "Honest about what is simulated", "Nothing is sent or filed. Team, billing, integrations and activity are labelled simulated."],
+  ["A queue ordered by urgency", "Search, filter, assign and archive in bulk. Each enquiry carries the reasons for its urgency."],
+  ["A conflict check that cites its entry", "Exact and near-spelling matches against a sample list, with the entry that caused each hit."],
+  ["An attorney gate", "Hard conflicts cannot be approved. Review hits need a tick and a note. Dates must be verified by a person."],
+  ["Your words are not overwritten", "Memos are editable. If the checks change later, your text is kept and flagged."],
+  ["A file you can take away", "Matter file as CSV or JSON, memo as text, printable sheets and name-free share links."],
+  ["Honest about what is simulated", "Nothing is sent or filed. Team, billing, integrations and activity are labelled simulated."],
 ];
+const marksOf = (x: (typeof RANKED)[number]) => ([["limitation", x.r.triage.limitation], ["hearing", x.i.hearingDate]] as const).flatMap(([kind, date]) =>
+  date ? [{ kind, date, days: Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${SAMPLE_TODAY}T00:00:00Z`)) / 86_400_000) }] : []);
 
 export function Landing() {
   return (
     <SiteShell name="LegalIntake AI" tagline="Legal intake with attorney approval · portfolio demo" repo="https://github.com/akshay-official-me/legalintake-ai">
-      <div className="space-y-12">
-        <section className="hero grid items-center gap-8 rounded-sm p-5 sm:p-8 lg:grid-cols-[1.1fr_1fr]" aria-labelledby="hero-h">
-          <div className="min-w-0">
-            <p className="num text-xs uppercase tracking-widest text-primary">Sample data · {FIRM}</p>
-            <h1 id="hero-h" className="mt-3 text-4xl leading-[1.08] sm:text-5xl">Every enquiry triaged <span className="text-primary">before the clock is.</span></h1>
-            <p className="mt-4 max-w-md text-sm">A conflict check against the firm&apos;s list, a deadline estimate with its reasons, and a draft memo. No memo is approved without an attorney. With your own key, the enquiry text goes to that provider when you press Run.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/signin/" className={`${cta} bg-primary text-primary-foreground`}>Open the live demo<Icon name="chevron" size={14} /></Link>
-              <a href="#how" className={`${cta} border border-border bg-card`}>See how it works</a>
+      <div className="space-y-14">
+        <section aria-labelledby="hero-h">
+          <div className="masthead grid items-end gap-6 pb-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <h1 id="hero-h" className="text-[2.6rem] leading-[1.05] sm:text-6xl">Every enquiry triaged <em className="text-primary">before the clock is.</em></h1>
+            <div>
+              <p className="text-[15px]">A conflict check against the firm&apos;s list, a deadline estimate with its reasons, and a draft memo. No memo is approved without an attorney. With your own key, the enquiry text goes to that provider when you press Run.</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link href="/signin/" className={`${cta} bg-primary text-primary-foreground`}>Open the live demo<Icon name="chevron" size={14} /></Link>
+                <a href="#how" className={`${cta} border border-border bg-card`}>See how it works</a>
+              </div>
             </div>
-            <p className="num mt-3 text-[11px] text-muted-foreground">One click, no sign-up, no card.</p>
           </div>
-          <div className="hero-panel min-w-0 rounded-sm p-4">
-            <p className="num text-[11px] uppercase tracking-widest text-muted-foreground">Sample matters · days left</p>
-            <ol className="mt-3 space-y-3" aria-label="Sample matters by urgency">
-              {RANKED.slice(0, 5).map(({ i, r }) => {
-                const left = r.triage.daysLeft;
-                return (
-                  <li key={i.id}>
-                    <p className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 truncate">{i.name}<span className="text-muted-foreground"> · {typeLabel(i.matterType)}</span></span><span className="num shrink-0 text-xs" style={{ color: tierColour(r.triage.tier) }}>{r.triage.tier}{left === null ? "" : ` · ${left} d`}</span></p>
-                    <div className="mt-1 h-1.5 bg-muted" aria-hidden="true"><div className="meter h-full" style={{ width: `${left === null ? 0 : Math.max(3, (Math.min(left, 180) / 180) * 100)}%`, background: tierColour(r.triage.tier) }} /></div>
-                  </li>
-                );
-              })}
+          <div className="mt-5 border border-border bg-card px-3 pt-4 sm:px-5">
+            <p className="mb-3 text-[13px] text-muted-foreground">This morning&apos;s sample docket at {FIRM} (fictional), ordered by urgency by the same rules the app runs.</p>
+            <DocketHead today={SAMPLE_TODAY} side="Urgency" />
+            <ol className="divide-y divide-border" aria-label="Sample matters by urgency">
+              {RANKED.slice(0, 5).map((x) => (
+                <li key={x.i.id} className={`${cols} items-center py-2.5`}>
+                  <span className="min-w-0"><span className="font-display block break-words text-[1.05rem] leading-snug">{x.i.name}</span><span className="block break-words text-[13px] text-muted-foreground">{typeLabel(x.i.matterType)}</span></span>
+                  <Line r={{ m: { run: x.r }, marks: marksOf(x) }} today={SAMPLE_TODAY} />
+                  <span className="text-sm font-semibold" style={{ color: tierColour(x.r.triage.tier) }}>{x.r.triage.tier}</span>
+                </li>
+              ))}
             </ol>
-            <p className="num mt-3 text-[11px] text-muted-foreground">Bar: sample limitation days left, capped at 180. Ordered by urgency.</p>
           </div>
         </section>
 
-        <section id="how" aria-labelledby="how-h" className="grid scroll-mt-4 gap-6 lg:grid-cols-2">
+        <section id="how" aria-labelledby="how-h" className="grid scroll-mt-4 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div>
             <h2 id="how-h" className="!text-3xl">The evidence stays in view</h2>
-            <p className="mt-2 max-w-md text-sm text-muted-foreground">This is the most pressing sample enquiry. Dates and opposing-party names are marked in the prospect&apos;s own words, next to the reasons the rules gave.</p>
+            <p className="mt-2 max-w-md text-[15px] text-muted-foreground">This is the most pressing sample enquiry. Dates and opposing-party names are marked in the prospect&apos;s own words, next to the reasons the rules gave.</p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{TOP.r.triage.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
-          <figure className="sheet min-w-0 rounded-sm p-5 pl-6">
-            <figcaption className="num text-xs text-muted-foreground">{TOP.i.name} · {typeLabel(TOP.i.matterType)} · {TOP.r.triage.tier} · sample</figcaption>
-            <p className="mt-2 whitespace-pre-wrap break-words text-sm">{evidenceSegments(TOP.i.description, TOP.i.adverse).map((x, n) => (x.hit ? <mark key={n} className={`evidence ${x.hit === "party" ? "party" : ""}`}>{x.text}</mark> : <span key={n}>{x.text}</span>))}</p>
+          <figure className="paper min-w-0 px-6 py-7 sm:px-10">
+            <figcaption className="text-[13px] text-muted-foreground">{TOP.i.name} · {typeLabel(TOP.i.matterType)} · {TOP.r.triage.tier} · sample</figcaption>
+            <p className="memo mt-3 whitespace-pre-wrap break-words !text-lg">{evidenceSegments(TOP.i.description, TOP.i.adverse).map((x, n) => (x.hit ? <mark key={n} className={`evidence ${x.hit === "party" ? "party" : ""}`}>{x.text}</mark> : <span key={n}>{x.text}</span>))}</p>
           </figure>
         </section>
 
         <section aria-labelledby="what-h">
-          <h2 id="what-h" className="!text-3xl">What is in the demo</h2>
-          <ul className="mt-4 grid gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(([icon, title, body]) => <li key={title} className="bg-card p-5"><span className="text-primary"><Icon name={icon} /></span><h3 className="mt-2 text-lg">{title}</h3><p className="mt-1 text-sm text-muted-foreground">{body}</p></li>)}
-          </ul>
+          <h2 id="what-h" className="masthead pb-2 !text-3xl">How the desk behaves</h2>
+          <ol className="mt-2 gap-x-12 md:columns-2">
+            {FEATURES.map(([title, body], i) => <li key={title} className="grid break-inside-avoid grid-cols-[3rem_1fr] border-b border-border py-4"><span className="font-display text-xl text-primary">§{i + 1}</span><span><h3 className="text-lg">{title}</h3><span className="mt-1 block text-sm text-muted-foreground">{body}</span></span></li>)}
+          </ol>
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-sm border border-border bg-card p-6">
+        <section className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-xl text-sm">Memos in demo mode are fixed templates, not an LLM. With your own API key a model summarises the facts; conflicts, dates and urgency stay rule-based.</p>
           <Link href="/signin/" className={`${cta} bg-primary text-primary-foreground`}>Try it now</Link>
         </section>

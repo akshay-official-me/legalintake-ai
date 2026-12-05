@@ -10,6 +10,7 @@ const signIn = async (page: Page, who = "Marguerite Hale") => {
 const matter = async (page: Page, id: string) => { await page.goto(`/app/matter/?id=${id}`); await expect(page.getByRole("list", { name: "Agent steps" })).toBeVisible(); };
 const alert = (page: Page) => page.locator("main [role=alert]");
 const memoBox = (page: Page) => page.getByLabel("Memo text (editable)");
+const editMemo = (page: Page) => page.getByRole("button", { name: "Edit memo" }).click();
 const approve = (page: Page) => page.getByRole("button", { name: "Approve memo" });
 const verify = (page: Page) => page.getByLabel(/I verified the dates myself/);
 
@@ -33,7 +34,7 @@ test("value flow: reasons, attorney gate, history export, persistence", async ({
   await signIn(page);
   await matter(page, "S-01");
   const trace = page.getByRole("list", { name: "Agent steps" });
-  for (const t of ["intake_check", "conflict_check", "deadline_triage", "draft_memo"]) await expect(trace).toContainText(t);
+  for (const t of ["Read the enquiry", "Checked for conflicts", "Dated the urgency", "Drafted the memo"]) await expect(trace).toContainText(t);
   await expect(page.getByText("not an LLM").first()).toBeVisible();
   await expect(page.locator("main mark.evidence").first()).toBeVisible();
   await approve(page).click();
@@ -94,6 +95,7 @@ test("adding an enquiry checks it; queue search and filters work", async ({ page
 test("rules: preview, apply, hand-written memo is kept and flagged", async ({ page }) => {
   await signIn(page);
   await matter(page, "S-02");
+  await editMemo(page);
   await memoBox(page).fill("Written by hand");
   await page.goto("/app/rules/");
   await page.getByRole("button", { name: "Remove Orchard & Vale Foods" }).click();
@@ -101,6 +103,7 @@ test("rules: preview, apply, hand-written memo is kept and flagged", async ({ pa
   await expect(page.getByRole("list", { name: "Matters that would change" })).toContainText("Tomasz Wren");
   await page.getByRole("button", { name: "Apply rules" }).click();
   await matter(page, "S-02");
+  await editMemo(page);
   await expect(memoBox(page)).toHaveValue("Written by hand");
   await expect(alert(page)).toContainText("Your text was kept");
   await expect(approve(page)).toBeDisabled();
@@ -132,7 +135,7 @@ test("undo reverts only that action and is logged", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: otherName, exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: /Activity/ }).first().click();
+  await page.getByRole("link", { name: "Activity", exact: true }).first().click();
   await expect(page.getByRole("cell", { name: "undone" })).toBeVisible();
 });
 
@@ -188,6 +191,7 @@ const replaceDialog = (page: Page) => page.getByRole("dialog", { name: "Replace 
 test("regenerate asks before replacing a hand-written memo, and can be undone", async ({ page }) => {
   await signIn(page);
   await matter(page, "S-01");
+  await editMemo(page);
   await memoBox(page).fill("Written by hand");
   await page.getByRole("button", { name: "Regenerate" }).click();
   await replaceDialog(page).getByRole("button", { name: "Keep my memo" }).click();
@@ -203,6 +207,7 @@ test("own-model run asks before replacing a hand-written memo, and can be undone
   await mockModel(page);
   await signIn(page);
   await matter(page, "S-01");
+  await editMemo(page);
   await memoBox(page).fill("Written by hand");
   await ownKey(page);
   await page.getByRole("button", { name: "Run with my model" }).click();
@@ -223,6 +228,7 @@ for (const close of [false, true]) test(`text typed during a model run is not re
   await ownKey(page);
   await page.getByRole("button", { name: "Run with my model" }).click();
   await expect(page.getByText("Waiting for your model")).toBeVisible();
+  await editMemo(page);
   await memoBox(page).fill("Typed while waiting");
   if (close) await page.getByText("Summarise the facts with your own model").click();
   release();
@@ -306,6 +312,7 @@ test("a model result waiting for confirmation is dropped if the checks change in
   await mockModel(page);
   await signIn(page);
   await matter(page, "S-01");
+  await editMemo(page);
   await memoBox(page).fill("Written by hand");
   await ownKey(page);
   await page.getByRole("button", { name: "Run with my model" }).click();
@@ -343,6 +350,7 @@ test("switching to demo mode stops a model run", async ({ page }) => {
   await mockModel(page, new Promise<void>((r) => { release = r; }));
   await signIn(page);
   await matter(page, "S-01");
+  await editMemo(page);
   const before = await memoBox(page).inputValue();
   await ownKey(page);
   await page.getByRole("button", { name: "Run with my model" }).click();

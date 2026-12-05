@@ -4,7 +4,7 @@ import { undoChange, type Result } from "@/lib/actions";
 import type { State } from "@/lib/db";
 import { useToast } from "@/components/kit/toast";
 
-export type Workspace = { s: State; update: (f: (s: State) => State) => void; now: number; setCrumb: (c: string | null) => void };
+export type Workspace = { s: State; update: (f: (s: State) => State) => void; now: number };
 export const WorkspaceCtx = createContext<Workspace | null>(null);
 export function useWorkspace() {
   const v = useContext(WorkspaceCtx);

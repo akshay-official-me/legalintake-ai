@@ -22,9 +22,9 @@ export function Card({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
   return <div {...p} className={cn("rounded-sm border border-border bg-card p-5", className)} />;
 }
 type Tone = "neutral" | "ok" | "warn" | "bad" | "info" | "accent";
-const TONES: Record<Tone, string> = { neutral: "text-muted-foreground", ok: "text-ok", warn: "text-warn", bad: "text-bad", info: "text-info", accent: "text-accent" };
+const TONES: Record<Tone, string> = { neutral: "bg-muted text-foreground", ok: "bg-ok-bg text-ok", warn: "bg-warn-bg text-warn", bad: "bg-bad-bg text-bad", info: "bg-info-bg text-info", accent: "bg-muted text-accent" };
 export function Badge({ tone = "neutral", className, ...p }: HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
-  return <span {...p} className={cn("num inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-current bg-transparent px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wider", TONES[tone], className)} />;
+  return <span {...p} className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-2 text-[13px] font-semibold leading-6", TONES[tone], className)} />;
 }
 export const Skeleton = ({ className }: { className?: string }) => <div aria-hidden className={cn("skeleton h-4 w-full", className)} />;
 

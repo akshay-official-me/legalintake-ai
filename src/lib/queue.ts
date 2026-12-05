@@ -50,3 +50,17 @@ export function docket(s: State, today: string, within = 90): Date_[] {
       return days >= 0 && days <= within ? [{ id: m.id, name: m.name, days, date, kind, tier: m.run.triage.tier }] : [];
     })).sort((a, b) => a.days - b.days);
 }
+export type Mark_ = { kind: "limitation" | "hearing"; date: string; days: number };
+export type DocketRow = { m: MatterRec; marks: Mark_[]; next: number | null };
+/** One row per matter that still needs a person: undecided, or decided with a sample date inside `within` days. Soonest first. */
+export function docketRows(s: State, today: string, within = 90): DocketRow[] {
+  const t = Date.parse(`${today}T00:00:00Z`);
+  return s.order.map((i) => s.matters[i]).filter((m) => !m.archived && m.decision?.outcome !== "declined").map((m) => {
+    const marks = ([["limitation", m.run.triage.limitation], ["hearing", m.hearingDate]] as const).flatMap(([kind, date]) =>
+      date ? [{ kind, date, days: Math.round((Date.parse(`${date}T00:00:00Z`) - t) / 86_400_000) }] : []);
+    const ahead = marks.filter((x) => x.days >= 0).map((x) => x.days);
+    return { m, marks, next: ahead.length ? Math.min(...ahead) : null };
+  }).filter((r) => !r.m.decision || (r.next !== null && r.next <= within))
+    .sort((a, b) => (a.next ?? 9e9) - (b.next ?? 9e9) || TIER_RANK[b.m.run.triage.tier] - TIER_RANK[a.m.run.triage.tier]);
+}
+export const shortDate = (date: string, today: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }), timeZone: "UTC" });

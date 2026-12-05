@@ -1,4 +1,5 @@
 # PROGRESS: legalintake-ai
+Design pass (6 Dec 2026 IST, after strict design audit 6.5): masthead + register tabs (no sidebar); home is a 90-day docket (docket-board.tsx); matter is a three-column case file with a typeset memo (Edit memo for the textarea); Libre Caslon Text + Source Sans 3; filters in one panel; landing shows the docket. Not yet re-scored by QA.
 Done (2 Dec 2026): upgraded to the multi-page product bar: landing, demo sign-in with roles, onboarding, queue (search/filter/bulk), matter detail with attorney gate, history/exports/share links, analytics, rules + conflicts list, simulated team/billing/integrations/activity, command palette, persistence. Live: https://legalintake-ai.pages.dev
 Gates: lint, tsc, unit tests, build, e2e + axe (light/dark, 1280/360) green. Screenshots: docs/design-review/{landing,overview,matter}-*.
 Research: research/COMPETITORS.md (markets outside India).

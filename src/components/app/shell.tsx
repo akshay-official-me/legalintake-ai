@@ -15,20 +15,19 @@ import { WorkspaceCtx } from "./workspace";
 import { ResetDialog } from "./parts";
 
 const NAV = [
-  { href: "/app/", label: "Overview", icon: "home" },
+  { href: "/app/", label: "Docket", icon: "home" },
   { href: "/app/queue/", label: "Intake queue", icon: "inbox" },
   { href: "/app/history/", label: "History", icon: "clock" },
-  { href: "/app/analytics/", label: "Analytics", icon: "chart" },
   { href: "/app/rules/", label: "Rules", icon: "scale" },
-  { href: "/app/activity/", label: "Activity", icon: "shield" },
+  { href: "/app/analytics/", label: "Analytics", icon: "chart" },
 ];
 const NAV2 = [
+  { href: "/app/activity/", label: "Activity", icon: "shield" },
   { href: "/app/team/", label: "Team", icon: "users" },
-  { href: "/app/integrations/", label: "Integrations & API", icon: "plug" },
-  { href: "/app/billing/", label: "Usage & billing", icon: "card" },
+  { href: "/app/integrations/", label: "Integrations", icon: "plug" },
+  { href: "/app/billing/", label: "Billing", icon: "card" },
   { href: "/app/settings/", label: "Settings", icon: "gear" },
 ];
-const LABELS: Record<string, string> = { app: "Workspace", matter: "Matter", ...Object.fromEntries([...NAV, ...NAV2].slice(1).map((n) => [n.href.split("/")[2], n.label])) };
 
 export function AppShell({ children }: { children: ReactNode }) {
   return <ToastProvider><Inner>{children}</Inner></ToastProvider>;
@@ -40,7 +39,6 @@ function Inner({ children }: { children: ReactNode }) {
   const [s, update] = useDb();
   const router = useRouter();
   const path = usePathname();
-  const [crumb, setCrumb] = useState<string | null>(null);
   const [navAt, setNavAt] = useState<string | null>(null);
   const [bellAt, setBellAt] = useState<string | null>(null);
   const [palette, setPalette] = useState(false);
@@ -65,76 +63,62 @@ function Inner({ children }: { children: ReactNode }) {
   const user = s ? me(s) : null;
   if (!s || !user) {
     return (
-      <div className="flex min-h-screen" aria-busy="true">
+      <div className="min-h-screen" aria-busy="true">
         <p className="sr-only" role="status">Loading workspace</p>
-        <div className="hidden w-60 shrink-0 border-r border-border bg-sidebar p-4 lg:block">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="mb-3 h-8" />)}</div>
-        <div className="flex-1 space-y-4 p-6"><Skeleton className="h-8 w-1/3" /><Skeleton className="h-28" /><Skeleton className="h-64" /></div>
+        <div className="masthead h-28 bg-card" />
+        <div className="mx-auto max-w-[80rem] space-y-4 p-6"><Skeleton className="h-10 w-1/3" /><Skeleton className="h-72" /></div>
       </div>
     );
   }
   const unread = s.notices.filter((n) => !n.read).length;
   const openCount = filterMatters(s, defaultFilters()).length;
-  const segs = path.split("/").filter(Boolean);
-  const crumbs = segs.map((seg, i) => ({ label: LABELS[seg] ?? seg, href: seg === "matter" ? "/app/queue/" : "/" + segs.slice(0, i + 1).join("/") + "/" }));
   const active = (h: string) => (h === "/app/" ? path === "/app/" : path.startsWith(h) || (h === "/app/queue/" && path.startsWith("/app/matter")));
 
-  const navLink = (n: (typeof NAV)[number]) => (
-    <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} onClick={() => setNavAt(null)}
-      className={cn("flex min-h-11 items-center gap-3 rounded-sm px-3 text-sm", active(n.href) ? "bg-card font-semibold shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-muted")}>
-      <Icon name={n.icon} /><span className="flex-1">{n.label}</span>
-      {n.href === "/app/queue/" && openCount > 0 && <span className="num rounded-sm bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">{openCount}<span className="sr-only"> open</span></span>}
+  const count = (h: string) => h === "/app/queue/" && openCount > 0 && <span className="num rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground">{openCount}<span className="sr-only"> open</span></span>;
+  const tab = (n: (typeof NAV)[number], minor?: boolean) => (
+    <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
+      className={cn("flex min-h-11 items-center gap-2 border-b-[3px] -mb-[3px] whitespace-nowrap", minor ? "px-2 text-sm text-muted-foreground" : "font-display px-3 text-[15px]", active(n.href) ? "border-primary text-foreground" : "border-transparent hover:border-border")}>
+      {n.label}{count(n.href)}
     </Link>
   );
-  const sidebar = (
-    <nav aria-label="Main" className="flex h-full flex-col gap-0.5 overflow-y-auto p-3">
-      <Link href="/app/" className="mb-3 flex min-h-11 items-center gap-2.5 px-2"><Mark /><span className="font-display text-2xl">LegalIntake</span></Link>
-      {NAV.map(navLink)}
-      <p className="num mt-4 px-3 pb-1 text-[11px] uppercase tracking-widest text-muted-foreground">Workspace</p>
-      {NAV2.map(navLink)}
-      <div className="mt-auto rounded-sm border border-border bg-card p-3 text-xs text-muted-foreground">
-        <p className="break-words font-medium text-foreground">{s.settings.desk}</p>
-        <p>Sample data · fictional firm · not legal advice</p>
-        <p className="mt-1"><button className="min-h-9 underline underline-offset-4" onClick={() => setHelp(true)}>Keyboard shortcuts</button></p>
-      </div>
+  const drawerLinks = (
+    <nav aria-label="All pages" className="flex h-full flex-col overflow-y-auto px-4 pb-4">
+      <p className="font-display mb-2 text-2xl">LegalIntake</p>
+      {[...NAV, ...NAV2].map((n) => (
+        <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} onClick={() => setNavAt(null)} className={cn("flex min-h-11 items-center gap-3 border-b border-border", active(n.href) && "font-semibold text-primary")}><Icon name={n.icon} /><span className="flex-1">{n.label}</span>{count(n.href)}</Link>
+      ))}
+      <p className="mt-4 break-words text-[13px] text-muted-foreground">{s.settings.desk} · sample data · fictional firm · not legal advice</p>
     </nav>
   );
 
   return (
-    <WorkspaceCtx.Provider value={{ s, update, now, setCrumb }}>
+    <WorkspaceCtx.Provider value={{ s, update, now }}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-sm focus:bg-card focus:px-4 focus:py-2">Skip to content</a>
-      <div className="flex min-h-screen">
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-border bg-sidebar lg:block">{sidebar}</aside>
-        <NavDrawer open={navOpen} onClose={() => setNavAt(null)}>{sidebar}</NavDrawer>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-border bg-background px-3 sm:px-5">
-            <button className="flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-border bg-card lg:hidden" aria-label="Open navigation" onClick={() => setNavAt(path)}><Icon name="menu" /></button>
-            <nav aria-label="Breadcrumb" className="hidden min-w-0 flex-1 text-sm sm:block">
-              <ol className="flex items-center gap-1.5 text-muted-foreground">
-                {crumbs.map((c, i) => (
-                  <li key={c.href + i} className="flex min-w-0 items-center gap-1.5">
-                    {i > 0 && <Icon name="chevron" size={12} />}
-                    {i === crumbs.length - 1 && !crumb ? <span aria-current="page" className="truncate font-medium text-foreground">{c.label}</span> : <Link href={c.href} className="truncate hover:text-foreground hover:underline">{i === crumbs.length - 1 ? "Intake queue" : c.label}</Link>}
-                  </li>
-                ))}
-                {crumb && <li className="flex min-w-0 items-center gap-1.5"><Icon name="chevron" size={12} /><span aria-current="page" className="truncate font-medium text-foreground">{crumb}</span></li>}
-              </ol>
-            </nav>
-            <div className="flex-1 sm:hidden" />
-            <button onClick={() => setPalette(true)} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm text-muted-foreground hover:bg-muted" aria-label="Open command palette">
-              <Icon name="search" size={16} /><span className="hidden md:inline">Search or jump to</span><kbd className="num hidden rounded border border-border px-1.5 text-xs md:inline">⌘K</kbd>
+      <header className="masthead no-print bg-card">
+        <div className="mx-auto flex max-w-[80rem] items-center gap-2 px-3 py-2 sm:px-6">
+          <button className="flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-border lg:hidden" aria-label="Open navigation" onClick={() => setNavAt(path)}><Icon name="menu" /></button>
+          <Link href="/app/" className="flex min-h-11 min-w-0 items-center gap-2.5"><span className="hidden sm:block"><Mark /></span><span className="min-w-0"><span className="font-display block text-lg leading-tight sm:text-2xl">LegalIntake</span><span className="hidden break-words text-[13px] text-muted-foreground sm:block">{s.settings.desk} · fictional firm</span></span></Link>
+          <div className="flex-1" />
+          <button onClick={() => setPalette(true)} className="hidden min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm border border-border px-3 text-sm text-muted-foreground hover:bg-muted min-[400px]:flex" aria-label="Open command palette">
+            <Icon name="search" size={16} /><span className="hidden md:inline">Find a matter</span><kbd className="num hidden rounded border border-border px-1.5 text-xs md:inline">⌘K</kbd>
+          </button>
+          <div className="relative">
+            <button onClick={() => setBellAt(bell ? null : path)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-border hover:bg-muted" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={bell}>
+              <Icon name="bell" />{unread > 0 && <span className="num absolute -right-1 -top-1 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] text-primary-foreground">{unread}</span>}
             </button>
-            <div className="relative">
-              <button onClick={() => setBellAt(bell ? null : path)} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-border bg-card hover:bg-muted" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={bell}>
-                <Icon name="bell" />{unread > 0 && <span className="num absolute -right-1 -top-1 min-w-5 rounded-sm bg-primary px-1 text-center text-[11px] text-primary-foreground">{unread}</span>}
-              </button>
-              {bell && <NoticePanel s={s} update={update} now={now} close={() => setBellAt(null)} />}
-            </div>
-            <ThemeToggle />
-            <UserMenu user={user} update={update} />
-          </header>
-          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6" tabIndex={-1}>{children}<p className="no-print mt-8 border-t border-border pt-3 text-xs text-muted-foreground lg:hidden">Demo · fictional firm and sample data · not legal advice</p></main>
+            {bell && <NoticePanel s={s} update={update} now={now} close={() => setBellAt(null)} />}
+          </div>
+          <ThemeToggle />
+          <UserMenu user={user} update={update} />
         </div>
-      </div>
+        <nav aria-label="Main" className="mx-auto hidden max-w-[80rem] items-stretch gap-1 px-3 lg:flex">
+          {NAV.map((n) => tab(n))}<span className="flex-1" />{NAV2.map((n) => tab(n, true))}
+        </nav>
+      </header>
+      <NavDrawer open={navOpen} onClose={() => setNavAt(null)}>{drawerLinks}</NavDrawer>
+      <main id="main" className="mx-auto w-full max-w-[80rem] flex-1 px-3 py-6 sm:px-6" tabIndex={-1}>{children}
+        <p className="no-print mt-8 border-t border-border pt-3 text-[13px] text-muted-foreground">Demo · fictional firm and sample data · not legal advice · <button className="min-h-9 underline underline-offset-4" onClick={() => setHelp(true)}>Keyboard shortcuts</button></p>
+      </main>
       <Palette open={palette} onClose={() => setPalette(false)} s={s} onReset={() => setResetting(true)} />
       <ResetDialog open={resetting} onClose={() => setResetting(false)} />
       <Dialog open={help} onClose={() => setHelp(false)} title="Keyboard shortcuts">

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Young_Serif, Figtree, Red_Hat_Mono } from "next/font/google";
+import { Libre_Caslon_Text, Source_Sans_3, Red_Hat_Mono } from "next/font/google";
 import { AISettingsProvider } from "@/lib/ai-settings";
 import { themeInitScript } from "@/components/kit/theme-toggle";
 import "./globals.css";
 
 // next/font fetches these free fonts at build time and self-hosts them: no CDN request at runtime.
-const sans = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
-const display = Young_Serif({ variable: "--font-young", subsets: ["latin"], weight: "400" });
+const sans = Source_Sans_3({ variable: "--font-source", subsets: ["latin"] });
+const display = Libre_Caslon_Text({ variable: "--font-caslon", subsets: ["latin"], weight: ["400", "700"] });
 const mono = Red_Hat_Mono({ variable: "--font-redhat-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
