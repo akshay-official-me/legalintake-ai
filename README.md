@@ -5,6 +5,8 @@
 ## What it does
 Live: https://legalintake-ai.pages.dev (open the demo, pick a sample role, no password).
 
+**Source:** https://github.com/akshay-official-me/legalintake-ai
+
 - **Landing and one-click sign-in** with three sample roles: partner (admin), attorney, intake paralegal. A first-run guide walks through the main flow.
 - **Intake queue** ranked by urgency: search, filters, sort, star, bulk assign and archive, add your own enquiry, CSV export, `j`/`k`/`/` keys.
 - **Matter detail**: the enquiry with dates and opposing names highlighted, editable facts, a **conflict check** that cites the list entry behind each match, **urgency** with reasons, basis and confidence, and a traced run (`intake_check` → `conflict_check` → `deadline_triage` → `draft_memo`).
@@ -63,3 +65,7 @@ Expect HTTP 200 and all three headers; retry once on a 5xx.
 
 ## License
 MIT. Built by Akshay Kumar, available for freelance AI and full-stack work.
+
+## Auto-deploy
+
+Every push to `main` runs lint, tests, build and browser tests in [GitHub Actions](https://github.com/akshay-official-me/legalintake-ai/actions). If all pass, the build is deployed to https://legalintake-ai.pages.dev (Cloudflare Pages).
