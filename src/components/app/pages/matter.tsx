@@ -55,7 +55,7 @@ function Detail({ m }: { m: MatterRec }) {
       <p className="print-only num text-xs">LegalIntake AI portfolio demo · SAMPLE data · not legal advice · status: {m.decision ? OUTCOME_LABEL[m.decision.outcome] : "NOT APPROVED"}</p>
       <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]">
         <p><Link href="/app/" className="inline-flex min-h-11 items-center underline underline-offset-4">← Docket</Link><span className="num ml-3 text-muted-foreground">{m.id}</span></p>
-        <div className="flex max-w-full gap-1.5 overflow-x-auto p-1 [&>*]:shrink-0">
+        <div className="flex max-w-full flex-wrap gap-1.5 p-1">
           {index > 0 && <Link className={btnLink} href={`/app/matter/?id=${s.order[index - 1]}`}>Previous</Link>}
           {index < s.order.length - 1 && <Link className={btnLink} href={`/app/matter/?id=${s.order[index + 1]}`}>Next</Link>}
           <Button variant="outline" disabled={!edit} aria-pressed={m.starred} onClick={() => act((x) => toggleStar(x, m.id))}><Icon name="star" size={16} fill={m.starred ? "currentColor" : "none"} />{m.starred ? "Starred" : "Star"}</Button>
