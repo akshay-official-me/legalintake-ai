@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const KEY = "legalintake:v2";
+const KEY = "legalintake:v3";
 const signIn = async (page: Page, who = "Marguerite Hale") => {
   await page.goto("/signin/");
   await page.getByRole("button", { name: new RegExp(`Continue as ${who}`) }).click();
@@ -385,4 +385,19 @@ test("an archived matter cannot be decided; restoring re-checks it", async ({ pa
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(page.getByRole("list", { name: "Conflict matches" })).toContainText("Gannet Freight Services");
   await expect(approve(page)).toBeDisabled();
+});
+
+test("the sooner hearing leads, and a phone can approve from the pinned bar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/signin/");
+  await page.getByRole("button", { name: /Continue as Marguerite/ }).click();
+  await expect(page).toHaveURL(/\/app\/$/);
+  await page.goto("/app/matter/?id=S-05");
+  await expect(page.getByRole("heading", { name: "Next: hearing" })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/\d{4}-\d{2}-\d{2}/);
+  const bar = page.getByRole("region", { name: "Decision bar" });
+  await expect(bar).toBeInViewport();
+  await bar.getByLabel("Dates checked").check();
+  await bar.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(bar).toContainText("approved", { ignoreCase: true });
 });

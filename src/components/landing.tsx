@@ -1,4 +1,5 @@
 "use client";
+import { niceDate } from "@/lib/dates";
 import Link from "next/link";
 import { SiteShell } from "@/components/kit/site-shell";
 import { Icon } from "@/components/kit/icons";
@@ -76,7 +77,7 @@ export function Landing() {
           <p className="max-w-xl text-sm">Memos in demo mode are fixed templates, not an LLM. With your own API key a model summarises the facts; conflicts, dates and urgency stay rule-based.</p>
           <Link href="/signin/" className={`${cta} bg-primary text-primary-foreground`}>Try it now</Link>
         </section>
-        <p className="text-xs text-muted-foreground">Not legal advice. {FIRM} and every client, party and matter here are fictional. Dates are checked against a fixed sample date ({SAMPLE_TODAY}) and illustrative periods.</p>
+        <p className="text-xs text-muted-foreground">Not legal advice. {FIRM} and every client, party and matter here are fictional. Dates are checked against a fixed sample date ({niceDate(SAMPLE_TODAY)}) and illustrative periods.</p>
       </div>
     </SiteShell>
   );

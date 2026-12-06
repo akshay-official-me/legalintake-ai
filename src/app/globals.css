@@ -35,7 +35,8 @@ button:not(:disabled):active { transform: translateY(1px); }
 /* masthead: the double rule of a court register */
 .masthead { border-bottom: 3px double var(--foreground); }
 /* docket: each row is a ruled line across the next 90 days */
-@media (min-width: 0px) { .axis { background-image: linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: calc(100% / 3) 100%; box-shadow: inset -1px 0 0 var(--border); } }
+/* gridlines live in the lower, drawn part of each row so they never strike through a label */
+.axis { background-image: linear-gradient(90deg, var(--border) 1px, transparent 1px), linear-gradient(var(--border), var(--border)); background-size: calc(100% / 3) calc(100% - 25px), 1px calc(100% - 25px); background-position: left bottom, right bottom; background-repeat: repeat-x, no-repeat; }
 /* the memo is a typeset page */
 .paper { background: var(--sheet); border: 1px solid var(--border); box-shadow: 0 18px 40px -30px rgb(14 20 48 / .5); }
 .memo { font-family: var(--font-display); font-size: .9rem; line-height: 1.75; }

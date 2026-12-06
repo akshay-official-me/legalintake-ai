@@ -1,4 +1,5 @@
-import { MATTER_TYPES } from "./data";
+import { MATTER_TYPES, SAMPLE_TODAY } from "./data";
+import { nextDates } from "./dates";
 import type { MatterRec, State } from "./db";
 
 export type Status = "New" | "Waiting on prospect" | "Approved" | "Declined" | "Archived";
@@ -28,7 +29,7 @@ export type Filters = { q: string; tier: string; status: string; conflict: strin
 export const defaultFilters = (): Filters => ({ q: "", tier: "All", status: "New", conflict: "All", type: "All", assignee: "All", sort: "urgency", starred: false });
 export function filterMatters(s: State, f: Filters): MatterRec[] {
   const q = f.q.trim().toLowerCase();
-  const left = (m: MatterRec) => m.run.triage.daysLeft ?? 1e9;
+  const left = (m: MatterRec) => nextDates(m.run.triage, m.hearingDate, SAMPLE_TODAY)[0]?.days ?? 1e9;
   return s.order.map((i) => s.matters[i]).filter((m) => {
     if (f.status !== "All" && statusOf(m) !== f.status) return false;
     if (f.tier !== "All" && m.run.triage.tier !== f.tier) return false;
@@ -63,4 +64,4 @@ export function docketRows(s: State, today: string, within = 90): DocketRow[] {
   }).filter((r) => !r.m.decision || (r.next !== null && r.next <= within))
     .sort((a, b) => (a.next ?? 9e9) - (b.next ?? 9e9) || TIER_RANK[b.m.run.triage.tier] - TIER_RANK[a.m.run.triage.tier]);
 }
-export const shortDate = (date: string, today: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }), timeZone: "UTC" });
+export const shortDate = (date: string, today: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }), timeZone: "UTC" }).replace("Sept", "Sep");

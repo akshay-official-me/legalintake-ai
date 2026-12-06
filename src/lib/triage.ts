@@ -1,3 +1,4 @@
+import { niceDate, plural } from "./dates";
 import { DEFAULT_RULES, MATTER_TYPES, SAMPLE_TODAY, type Intake, type MatterType, type Rules } from "./data";
 export type Tier = "Critical" | "Urgent" | "Standard" | "Incomplete";
 export type Triage = { tier: Tier; limitation: string | null; daysLeft: number | null; reasons: string[]; basis: string };
@@ -20,7 +21,8 @@ export function triage(i: Pick<Intake, "matterType" | "keyDate" | "hearingDate" 
   const mt = matterType(i.matterType);
   const days = mt ? rules.periods[mt.id] : 0;
   const { criticalDays: crit, urgentDays: urg, hearingCriticalDays: hCrit, hearingUrgentDays: hUrg } = rules;
-  const reasons: string[] = [];
+  const found: { text: string; rank: number; days: number }[] = [];
+  const note = (text: string, as: Tier, d: number) => found.push({ text, rank: RANK[as], days: d });
   let tier: Tier = "Incomplete";
   const raise = (t: Tier) => { if (RANK[t] > RANK[tier]) tier = t; };
   let limitation: string | null = null, daysLeft: number | null = null;
@@ -30,21 +32,27 @@ export function triage(i: Pick<Intake, "matterType" | "keyDate" | "hearingDate" 
   if (mt && key !== null) {
     limitation = addDays(i.keyDate, days);
     daysLeft = daysBetween(now, parseDate(limitation) as number);
-    if (daysLeft < 0) { raise("Critical"); reasons.push(`Sample limitation date ${limitation} passed ${-daysLeft} days ago: an attorney must check this today.`); }
-    else if (daysLeft <= crit) { raise("Critical"); reasons.push(`Sample limitation date ${limitation} is ${daysLeft} days away (${crit} or fewer).`); }
-    else if (daysLeft <= urg) { raise("Urgent"); reasons.push(`Sample limitation date ${limitation} is ${daysLeft} days away (${urg} or fewer).`); }
-    else { raise("Standard"); reasons.push(`Sample limitation date ${limitation} is ${daysLeft} days away (more than ${urg}).`); }
+    const when = niceDate(limitation);
+    if (daysLeft < 0) { raise("Critical"); note(`Sample limitation date ${when} passed ${plural(-daysLeft, "day")} ago: an attorney must check this today.`, "Critical", daysLeft); }
+    else {
+      const as: Tier = daysLeft <= crit ? "Critical" : daysLeft <= urg ? "Urgent" : "Standard";
+      raise(as); note(`Sample limitation date ${when} is ${plural(daysLeft, "day")} away (${as === "Standard" ? `more than ${urg}` : `${as === "Critical" ? crit : urg} or fewer`}).`, as, daysLeft);
+    }
   } else {
-    reasons.push(`No usable ${(mt?.anchor ?? "key").replace(/ date$/, "")} date, so no limitation date can be estimated. Ask the prospect.`);
+    note(`No usable ${(mt?.anchor ?? "key").replace(/ date$/, "")} date, so no limitation date can be estimated. Ask the prospect.`, "Incomplete", 9e9);
   }
   const hear = i.hearingDate ? parseDate(i.hearingDate) : null;
   if (hear !== null) {
     const d = daysBetween(now, hear);
-    if (d < 0) reasons.push(`Hearing date ${i.hearingDate} is in the past: confirm what happened.`);
-    else if (d <= hCrit) { raise("Critical"); reasons.push(`A hearing is listed in ${d} days (${i.hearingDate}).`); }
-    else if (d <= hUrg) { raise("Urgent"); reasons.push(`A hearing is listed in ${d} days (${i.hearingDate}).`); }
-    else reasons.push(`A hearing is listed in ${d} days (${i.hearingDate}).`);
+    if (d < 0) note(`Hearing date ${niceDate(i.hearingDate)} is in the past: confirm what happened.`, "Incomplete", 9e9);
+    else {
+      const as: Tier = d <= hCrit ? "Critical" : d <= hUrg ? "Urgent" : "Standard";
+      if (as !== "Standard") raise(as);
+      note(`A hearing is listed in ${plural(d, "day")}, on ${niceDate(i.hearingDate)}.`, as, d);
+    }
   }
-  if (i.safety) { raise("Critical"); reasons.push("The prospect flagged a personal-safety concern: an attorney should call today."); }
+  if (i.safety) { raise("Critical"); note("The prospect flagged a personal-safety concern: an attorney should call today.", "Critical", -1e9); }
+  // What set the urgency is read first.
+  const reasons = found.sort((a, b) => b.rank - a.rank || a.days - b.days).map((x) => x.text);
   return { tier, limitation, daysLeft, reasons, basis };
 }

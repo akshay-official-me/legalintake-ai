@@ -1,5 +1,7 @@
 "use client";
+import type { MatterRec } from "@/lib/db";
 import Link from "next/link";
+import { nextDates } from "@/lib/dates";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, Dialog, Empty, Field, PageHeader, inputCls } from "@/components/kit/ui";
@@ -112,7 +114,7 @@ export function QueuePage() {
                     <span className="font-display block break-words text-[1.05rem] leading-snug">{m.name}</span>
                     <span className="block break-words text-[13px] text-muted-foreground">{typeLabel(m.matterType)} · v. {m.adverse || "party not given"} · {m.assignee}</span>
                   </span>
-                  <span className="text-[13px]">{m.run.triage.daysLeft !== null ? <><strong>{m.run.triage.daysLeft} days</strong> to limitation</> : "No limitation date"}</span>
+                  <span className="text-[13px]"><NextCell m={m} /></span>
                   <span className="flex flex-wrap items-center gap-1.5"><TierBadge tier={m.run.triage.tier} />{m.run.conflicts.level !== "Clear" && <ConflictBadge level={m.run.conflicts.level} />}</span>
                   <span className="text-[13px] text-muted-foreground lg:text-right">{statusOf(m) !== "New" && <>{statusOf(m)} · </>}{slaOf(m, now).label}</span>
                 </Link>
@@ -164,4 +166,10 @@ function AddForm({ onClose }: { onClose: () => void }) {
       <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancel</Button><Button type="submit">Run intake checks</Button></div>
     </form>
   );
+}
+
+function NextCell({ m }: { m: MatterRec }) {
+  const n = nextDates(m.run.triage, m.hearingDate, SAMPLE_TODAY)[0];
+  if (!n) return <>No date yet</>;
+  return n.days < 0 ? <><strong>Limitation passed</strong></> : <><strong>{n.days} days</strong> to {n.kind}</>;
 }

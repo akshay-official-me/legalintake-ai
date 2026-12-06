@@ -1,4 +1,5 @@
 "use client";
+import { niceStamp } from "@/lib/dates";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, Empty, PageHeader, inputCls } from "@/components/kit/ui";
@@ -45,7 +46,7 @@ export function HistoryPage() {
                 <td><ConflictBadge level={m.run.conflicts.level} /></td>
                 <td><StatusBadge m={m} /></td>
                 <td>{statusOf(m) === "New" ? "none" : m.decision?.by ?? "none"}</td>
-                <td className="num pr-4 text-xs">{at(m.id).slice(0, 16).replace("T", " ") || "none"}</td>
+                <td className="num pr-4 text-xs">{at(m.id) ? niceStamp(at(m.id)) : "none"}</td>
               </tr>
             ))}</tbody>
           </table>

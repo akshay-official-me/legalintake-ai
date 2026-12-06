@@ -1,4 +1,5 @@
 import { DEFAULT_RULES, FIRM, SAMPLE_TODAY, type Intake, type Rules } from "./data";
+import { niceDate, niceStamp, plural } from "./dates";
 import { checkConflicts, type ConflictResult } from "./conflicts";
 import { matterType, triage, type Triage } from "./triage";
 
@@ -35,15 +36,17 @@ export function buildMemo(i: Intake, summary: string, t: Triage, c: ConflictResu
   const mt = matterType(i.matterType);
   const unread = (c.unchecked ?? []).map((p) => `\n- ${p}: could not be checked (no letters or digits to compare).`).join("");
   const conflict = c.hits.length === 0 && !unread
-    ? `Clear against the sample conflicts list (checked: ${c.checked.join("; ")}). A real check must search the firm's full records.`
-    : `${c.level.toUpperCase()}\n${c.hits.map((h) => `- ${h.party} ~ ${h.entry.name} (${h.how}): ${h.reason}`).join("\n")}${unread}`;
+    ? `Result: clear against the sample conflicts list (checked: ${c.checked.join("; ")}). A real check must search the firm's full records.`
+    : `Result: ${c.level === "Hard" ? "hard conflict" : c.level === "Review" ? "needs review" : "no bar found, see notes"}.\n${c.hits.map((h) => `- ${h.party} matches the list entry “${h.entry.name}” (${h.how === "exact" ? "exact name" : "similar spelling"}). ${h.reason}`).join("\n")}${unread}`;
   const next = c.level === "Hard"
     ? `Do not proceed. Escalate to ${partner}. Any non-engagement letter is sent only after attorney approval.`
     : `${NEXT[t.tier]}${c.level === "Review" ? " Resolve the conflict question first." : ""}`;
   return [
     "MEMORANDUM (DRAFT FOR ATTORNEY REVIEW)",
     `Firm: ${FIRM} (fictional)`,
-    `Reference: ${i.id}    Received: ${i.received}    Date: ${SAMPLE_TODAY}`,
+    `Reference: ${i.id}`,
+    `Received: ${niceStamp(i.received)}`,
+    `Date: ${niceDate(SAMPLE_TODAY)}`,
     `Prospective client: ${i.name} <${i.email}>`,
     `Matter type: ${mt?.label ?? i.matterType}`,
     `Opposing party: ${i.adverse.trim() || "not given"}`,
@@ -75,8 +78,8 @@ export function assemble(i: Intake, s: { text: string; source: "heuristic" | "ll
   const memo = buildMemo(i, s.text, t, conflicts, ctx.partner || undefined);
   const steps: Step[] = [
     { n: 1, tool: "intake_check", source: "rules", input: `${i.id} · ${matterType(i.matterType)?.label}`, output: missing.length ? `Missing: ${missing.join("; ")}.` : "All key fields present." },
-    { n: 2, tool: "conflict_check", source: "sample-data", input: conflicts.checked.join("; ") || "(no names)", output: conflicts.unchecked ? `${conflicts.level}: ${conflicts.unchecked.length} opposing party name(s) could not be checked; ${conflicts.hits.length} match(es).` : conflicts.hits.length ? `${conflicts.level}: ${conflicts.hits.length} match(es) on the sample client list.` : "Clear on the sample client list." },
-    { n: 3, tool: "deadline_triage", source: "rules", input: `key date ${i.keyDate || "none"}, hearing ${i.hearingDate || "none"}, safety ${i.safety ? "yes" : "no"}`, output: `${t.tier}${t.daysLeft !== null ? `, ${t.daysLeft} days to the sample limitation date` : ""}.` },
+    { n: 2, tool: "conflict_check", source: "sample-data", input: conflicts.checked.join("; ") || "(no names)", output: conflicts.unchecked ? `${conflicts.level}: ${plural(conflicts.unchecked.length, "opposing party name")} could not be checked; ${plural(conflicts.hits.length, "match", "matches")}.` : conflicts.hits.length ? `${conflicts.level}: ${plural(conflicts.hits.length, "match", "matches")} on the sample client list.` : "Clear on the sample client list." },
+    { n: 3, tool: "deadline_triage", source: "rules", input: `key date ${i.keyDate ? niceDate(i.keyDate) : "none"}, hearing ${i.hearingDate ? niceDate(i.hearingDate) : "none"}, safety ${i.safety ? "yes" : "no"}`, output: `${t.tier}${t.daysLeft !== null ? `, ${plural(t.daysLeft, "day")} to the sample limitation date` : ""}.` },
     { n: 4, tool: "draft_memo", source: s.source, input: "intake + conflict + triage results", output: s.source === "llm" ? "Fact summary written by your model; every other section is rules." : "Fact summary is an excerpt of the intake text, not an LLM." },
   ];
   return { mode, triage: t, conflicts, memo, summary: s.text, summarySource: s.source, missing, steps };

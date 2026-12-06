@@ -11,3 +11,4 @@ Next: nothing blocking; the QA low on 35b7e87 (damaged conflicts.unchecked) is f
 QA (2 Dec): fba467c PASS live, Chromium + Firefox; 2 pre-existing lows at top of QA.md.
 Unverified: BYOK against a real provider (mock only), WebKit, Lighthouse, screen readers, real phone.
 Verified (5 Dec 2026 UTC): redesign live and matches the local build's markup; tests green locally; /data/brand/demo-screens retaken from live. Design QA re-score pending.
+Design QA 7.6 fixes (6 Dec UTC): hearing leads when sooner (lib/dates.ts), one date format, pinned decision bar + Actions menu below lg/sm, charts drawn at real width, gridlines clear of labels. State key v3.

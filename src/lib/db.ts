@@ -32,7 +32,7 @@ export type State = {
   settings: Settings; onboarding: Onboarding; nextId: number;
 };
 
-export const KEY = "legalintake:v2";
+export const KEY = "legalintake:v3";
 export const MAX_AUDIT = 600;
 export const MAX_CUSTOM = 50;
 export const MAX_LIST = 60;

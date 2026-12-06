@@ -53,7 +53,7 @@ describe("agent", () => {
   it("runs four steps and the memo carries every result and the disclaimer", async () => {
     const r = await runIntake(by("S-02"), heuristicDeps, "demo");
     expect(r.steps.map((s) => s.tool)).toEqual(["intake_check", "conflict_check", "deadline_triage", "draft_memo"]);
-    expect(r.memo).toMatch(/HARD/); expect(r.memo).toMatch(/Do not proceed/); expect(r.memo).toMatch(/Not legal advice/); expect(r.summarySource).toBe("heuristic");
+    expect(r.memo).toMatch(/Result: hard conflict/); expect(r.memo).toMatch(/Do not proceed/); expect(r.memo).toMatch(/Not legal advice/); expect(r.summarySource).toBe("heuristic");
     expect(buildMemo(by("S-01"), "x", r.triage, r.conflicts)).toContain("Reference: S-01");
   });
 });

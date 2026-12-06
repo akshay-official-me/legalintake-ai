@@ -10,10 +10,10 @@ export const cols = "grid gap-x-5 gap-y-2 lg:grid-cols-[minmax(0,15rem)_minmax(0
 export function DocketHead({ today, side }: { today: string; side: string }) {
   const at = (d: number) => shortDate(new Date(Date.parse(`${today}T00:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10), today);
   return (
-    <div aria-hidden className={`${cols} hidden border-b border-foreground pb-1.5 text-[13px] text-muted-foreground lg:grid`}>
-      <span>Matter</span>
+    <div aria-hidden className={`${cols} border-b border-foreground pb-1.5 text-xs text-muted-foreground sm:text-[13px]`}>
+      <span className="hidden lg:block">Matter</span>
       <span className="flex justify-between"><span>Today, {at(0)}</span><span>{at(30)}</span><span>{at(60)}</span><span>{at(SPAN)}</span></span>
-      <span>{side}</span>
+      <span className="hidden lg:block">{side}</span>
     </div>
   );
 }
@@ -26,11 +26,14 @@ export function Line({ r, today }: { r: Pick<DocketRow, "marks"> & { m: Pick<Doc
   const far = r.marks.filter((x) => x.days > SPAN).sort((a, b) => a.days - b.days)[0];
   const past = r.marks.find((x) => x.days < 0);
   const pct = (d: number) => (d / SPAN) * 100;
+  const second = first ? inside[1] ?? far : undefined;
   const words = (x: { kind: string; date: string; days: number }) => `${x.kind === "hearing" ? "Hearing" : "Limitation"} ${shortDate(x.date, today)} · ${x.days} d`;
   const note = first ? words(first) : far ? `${words(far)} →` : past ? `Sample limitation date passed, ${shortDate(past.date, today)}` : "No date yet: ask the prospect";
   return (
-    <span className="axis relative block h-12 min-w-0 px-0">
+    <span className={`axis relative block min-w-0 px-0 ${second ? "h-16" : "h-12"}`}>
       <span aria-hidden className="absolute inset-x-0 top-[34px] h-px bg-border" />
+      {!first && far && <><span aria-hidden className="absolute left-0 right-1 top-[33px] border-t-[3px] border-dashed opacity-60" style={{ borderColor: colour }} /><span aria-hidden className="absolute right-0 top-[28px] h-[13px] w-[9px]" style={{ background: colour, clipPath: "polygon(0 0,100% 50%,0 100%)" }} /></>}
+      {second && <span className="absolute right-1 top-[44px] whitespace-nowrap text-xs text-muted-foreground">Then {words(second).replace(/^./, (c) => c.toLowerCase())}{second.days > SPAN ? " →" : ""}</span>}
       {first && <span aria-hidden className="meter absolute left-0 top-[32px] h-[5px]" style={{ width: `${pct(first.days)}%`, background: colour }} />}
       {inside.map((x) => <span key={x.kind} aria-hidden className={`absolute top-[28px] h-[13px] w-[13px] -translate-x-1/2 border-2 border-card ${x.kind === "limitation" ? "rounded-full" : ""}`} style={{ left: `${pct(x.days)}%`, background: colour }} />)}
       <span className={`absolute top-1 whitespace-nowrap text-[13px] font-semibold ${!first && (far || !past) ? "right-2 text-muted-foreground" : ""}`}

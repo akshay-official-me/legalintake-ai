@@ -11,6 +11,7 @@ import { applyRun, assign, decide, editFacts, handWritten, isFrozen, keepMemo, l
 import { confidenceOf, type Run } from "@/lib/agent";
 import { useAISettings } from "@/lib/ai-settings";
 import { MATTER_TYPES, SAMPLE_TODAY } from "@/lib/data";
+import { niceDate, niceStamp, nextDates, plural } from "@/lib/dates";
 import { MAX_MEMO, OUTCOME_LABEL, addAudit, allowed, markStep, me, type MatterRec, type Outcome } from "@/lib/db";
 import { evidenceSegments } from "@/lib/evidence";
 import { download, memoText } from "@/lib/exporter";
@@ -38,6 +39,8 @@ function Detail({ m }: { m: MatterRec }) {
   const edit = allowed(s, "edit");
   const run = m.run, t = run.triage, c = run.conflicts;
   const conf = confidenceOf(run);
+  const [next, later] = nextDates(t, m.hearingDate, SAMPLE_TODAY);
+  const [menu, setMenu] = useState(false);
   const index = s.order.indexOf(m.id);
   useEffect(() => {
     if (!s.onboarding.steps.open) update((x) => markStep(x, "open"));
@@ -51,11 +54,12 @@ function Detail({ m }: { m: MatterRec }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-36 lg:pb-0">
       <p className="print-only num text-xs">LegalIntake AI portfolio demo · SAMPLE data · not legal advice · status: {m.decision ? OUTCOME_LABEL[m.decision.outcome] : "NOT APPROVED"}</p>
       <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]">
         <p><Link href="/app/" className="inline-flex min-h-11 items-center underline underline-offset-4">← Docket</Link><span className="num ml-3 text-muted-foreground">{m.id}</span></p>
-        <div className="flex max-w-full flex-wrap gap-1.5 p-1">
+        <button type="button" className={`${btnLink} gap-2 sm:hidden`} aria-expanded={menu} aria-controls="matter-actions" onClick={() => setMenu(!menu)}><Icon name="menu" size={16} />Actions</button>
+        <div id="matter-actions" className={`${menu ? "grid w-full grid-cols-2" : "hidden"} max-w-full gap-1.5 p-1 sm:flex sm:w-auto sm:flex-wrap`}>
           {index > 0 && <Link className={btnLink} href={`/app/matter/?id=${s.order[index - 1]}`}>Previous</Link>}
           {index < s.order.length - 1 && <Link className={btnLink} href={`/app/matter/?id=${s.order[index + 1]}`}>Next</Link>}
           <Button variant="outline" disabled={!edit} aria-pressed={m.starred} onClick={() => act((x) => toggleStar(x, m.id))}><Icon name="star" size={16} fill={m.starred ? "currentColor" : "none"} />{m.starred ? "Starred" : "Star"}</Button>
@@ -66,8 +70,8 @@ function Detail({ m }: { m: MatterRec }) {
       </div>
       <div className="masthead flex flex-wrap items-end justify-between gap-3 pb-3">
         <div className="min-w-0">
-          <h1 className="break-words text-3xl sm:text-4xl">{m.name} <span className="text-muted-foreground">v. {m.adverse || "party not given"}</span></h1>
-          <p className="mt-1 text-[15px]">{typeLabel(m.matterType)} · received {m.received} UTC{m.custom ? " · added by you" : ""}</p>
+          <h1 className="break-words text-[1.6rem] leading-tight sm:text-4xl">{m.name} <span className="text-muted-foreground">v. {m.adverse || "party not given"}</span></h1>
+          <p className="mt-1 text-[15px]">{typeLabel(m.matterType)} · received {niceStamp(m.received)}{m.custom ? " · added by you" : ""}</p>
           <p className="num mt-0.5 break-words text-xs text-muted-foreground">{m.email.split("@")[0]}<wbr />@{m.email.split("@")[1]}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -90,8 +94,9 @@ function Detail({ m }: { m: MatterRec }) {
         </div>
         <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3">
           <section className="rise border-t-2 border-foreground pt-3">
-            <h2>Limitation</h2>
-            {t.limitation ? <p className="mt-1"><span className="font-display text-4xl" style={{ color: tierColour(t.tier) }}>{t.daysLeft} days</span><span className="block text-[13px] text-muted-foreground">to {t.limitation}, a sample date, counted from {SAMPLE_TODAY}</span></p> : <p className="mt-1 text-sm">No date can be computed yet.</p>}
+            <h2>{next?.kind === "hearing" ? "Next: hearing" : "Limitation"}</h2>
+            {next ? <p className="mt-1"><span className="font-display text-4xl" style={{ color: tierColour(t.tier) }}>{next.days < 0 ? `${plural(-next.days, "day")} past` : plural(next.days, "day")}</span><span className="block text-[13px] text-muted-foreground">{next.kind === "hearing" ? "to the hearing on" : next.days < 0 ? "since the sample limitation date," : "to the sample limitation date,"} <span className="whitespace-nowrap">{niceDate(next.date)}</span>, counted from <span className="whitespace-nowrap">{niceDate(SAMPLE_TODAY)}</span></span></p> : <p className="mt-1 text-sm">No date can be computed yet.</p>}
+            {later && <p className="mt-2 border-l-2 border-border pl-3 text-sm">Then the {later.kind === "hearing" ? "hearing" : "sample limitation date"}: <span className="whitespace-nowrap">{niceDate(later.date)}</span>, in {plural(later.days, "day")}.</p>}
             <ul aria-label="Urgency reasons" className="mt-2 list-disc space-y-1 pl-5 text-sm">{t.reasons.map((r) => <li key={r} className="break-words">{r}</li>)}</ul>
             <p className="mt-2 text-[13px] text-muted-foreground">{t.basis}</p>
             <p className="mt-2 text-sm">Confidence: <strong>{conf.level}</strong>. <span className="text-muted-foreground">{conf.why}</span></p>
@@ -182,7 +187,7 @@ function FactsCard({ m, edit }: { m: MatterRec; edit: boolean }) {
       ) : (
         <>
           <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-            {[["Opposing party", m.adverse || "not given"], [MATTER_TYPES.find((t) => t.id === m.matterType)!.keyLabel, m.keyDate || "not given"], ["Hearing date", m.hearingDate || "none given"], ["Safety concern", m.safety ? "raised" : "not raised"]].map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{v}</dd></div>)}
+            {[["Opposing party", m.adverse || "not given"], [MATTER_TYPES.find((t) => t.id === m.matterType)!.keyLabel, m.keyDate ? niceDate(m.keyDate) : "not given"], ["Hearing date", m.hearingDate ? niceDate(m.hearingDate) : "none given"], ["Safety concern", m.safety ? "raised" : "not raised"]].map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{v}</dd></div>)}
           </dl>
           <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm"><Marked text={m.description} adverse={m.adverse} /></p>
           <p className="mt-2 text-xs text-muted-foreground">In the prospect&apos;s words. Dates and opposing-party names are highlighted so you can check them at the source.</p>
@@ -259,6 +264,8 @@ function Gate({ m }: { m: MatterRec }) {
   const [verified, setVerified] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const level = m.run.conflicts.level;
+  const card = useRef<HTMLDivElement>(null);
+  const toCard = () => card.current?.scrollIntoView({ block: "center" });
   const hasDate = m.run.triage.limitation !== null || m.hearingDate !== "";
   // Ticks belong to the facts and results they were made against: any change asks for them again.
   const basis = JSON.stringify([m.run.conflicts, m.run.triage, m.hearingDate, !!m.decision, m.archived]);
@@ -267,14 +274,14 @@ function Gate({ m }: { m: MatterRec }) {
   const go = (o: Outcome) => {
     const r = decide(s, m.id, o, { ackConflict: ack, verifiedDates: verified });
     setErr(r.error ?? null);
-    if (!r.error) act((x) => decide(x, m.id, o, { ackConflict: ack, verifiedDates: verified }), o === "approved" ? "Memo approved. Demo: saved in this browser only." : OUTCOME_LABEL[o], true);
+    if (r.error) toCard(); else act((x) => decide(x, m.id, o, { ackConflict: ack, verifiedDates: verified }), o === "approved" ? "Memo approved. Demo: saved in this browser only." : OUTCOME_LABEL[o], true);
   };
   return (
-    <Card className="space-y-3 border-2 border-primary">
+    <div ref={card}><Card className="space-y-3 border-2 border-primary">
       <h2>Attorney approval</h2>
       {m.decision ? (
         <>
-          <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge m={m} />{OUTCOME_LABEL[m.decision.outcome]} by {m.decision.by}, {m.decision.at.slice(0, 16).replace("T", " ")} UTC. {m.decision.outcome === "approved" ? "Demo: nothing is filed or sent." : "Nothing was sent."}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge m={m} />{OUTCOME_LABEL[m.decision.outcome]} by {m.decision.by}, <span className="whitespace-nowrap">{niceStamp(m.decision.at)}</span>. {m.decision.outcome === "approved" ? "Demo: nothing is filed or sent." : "Nothing was sent."}</p>
           {m.decision.note && <p className="break-words rounded-sm bg-muted p-3 text-sm">Note: {m.decision.note}</p>}
           <Button variant="outline" className="no-print" disabled={!can} onClick={() => act((x) => reopen(x, m.id), "Decision reopened", true)}>Reopen decision</Button>
         </>
@@ -296,6 +303,23 @@ function Gate({ m }: { m: MatterRec }) {
         </>
       )}
     </Card>
+      <div role="region" aria-label="Decision bar" className="no-print fixed inset-x-0 bottom-0 z-30 border-t-2 border-foreground bg-card px-3 pb-3 pt-1.5 shadow-[0_-12px_30px_-20px_rgb(14_20_48/.55)] lg:hidden">
+        {m.decision || m.archived || !can || level === "Hard" ? (
+          <div className="flex items-center justify-between gap-3 pt-1.5">
+            <p className="text-sm font-semibold">{m.decision ? OUTCOME_LABEL[m.decision.outcome] : m.archived ? "Archived: restore to decide" : !can ? "An attorney decides" : "Hard conflict: cannot approve"}</p>
+            <Button variant="outline" onClick={toCard}>{m.decision ? "View decision" : "Open approval"}</Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-x-4 text-sm">
+              {level === "Review" && <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={ack} onChange={(e) => { setErr(null); setAck(e.target.checked); }} />Conflict reviewed</label>}
+              {hasDate && <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={verified} onChange={(e) => { setErr(null); setVerified(e.target.checked); }} />Dates checked</label>}
+            </div>
+            <div className="flex gap-2"><Button className="flex-1" disabled={!!m.stale} onClick={() => go("approved")}><CheckIcon />Approve</Button><Button variant="outline" onClick={toCard}>Note, more options</Button></div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

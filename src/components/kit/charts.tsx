@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { niceDate } from "@/lib/dates";
 
 /** Small dependency-free SVG charts. Colours come from CSS tokens so light and dark are both designed. */
 export function Fig({ title, note, children, table }: { title: string; note?: string; children: React.ReactNode; table?: { head: string[]; rows: (string | number)[][] } }) {
   return (
-    <figure className="rounded-sm border border-border bg-card p-5">
-      <figcaption className="mb-3"><span className="block font-display text-lg font-semibold">{title}</span>{note && <span className="mt-0.5 block text-sm text-muted-foreground">{note}</span>}</figcaption>
+    <figure className="min-w-0 border-t-2 border-foreground pt-3">
+      <figcaption className="mb-3"><span className="block font-display text-xl">{title}</span>{note && <span className="mt-0.5 block text-sm text-muted-foreground">{note}</span>}</figcaption>
       {children}
       {table && (
         <details className="mt-3 text-sm">
@@ -23,47 +24,48 @@ export function Fig({ title, note, children, table }: { title: string; note?: st
 }
 
 export type Pt = { x: string; a: number; b?: number };
-/** Two-series line chart (created = ink, resolved = accent), direct labels at the line ends instead of a legend. */
+/** Two-series line chart drawn at the real width of its box, so type stays one size and nothing scrolls. */
 export function LineChart({ data, aLabel, bLabel, label }: { data: Pt[]; aLabel: string; bLabel?: string; label: string }) {
-  const W = 640, H = 220, P = { l: 32, r: 104, t: 24, b: 28 };
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(300);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(220, Math.round(e.contentRect.width))));
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
+  const H = 200, P = { l: 22, r: 16, t: 12, b: 26 };
   const max = Math.max(4, ...data.map((d) => Math.max(d.a, d.b ?? 0)));
   const nice = Math.ceil(max / 4) * 4;
-  const x = (i: number) => P.l + (i * (W - P.l - P.r)) / Math.max(1, data.length - 1);
+  const x = (i: number) => P.l + 8 + (i * (W - P.l - P.r - 8)) / Math.max(1, data.length - 1);
   const y = (v: number) => H - P.b - (v / nice) * (H - P.t - P.b);
-  const path = (k: "a" | "b") => data.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y((d[k] ?? 0)).toFixed(1)}`).join("");
-  const last = data[data.length - 1];
-  // End labels sit to the right of the last points, pushed apart when the two series finish close together.
-  const ya = last ? y(last.a) : 0, yb = last ? y(last.b ?? 0) : 0;
-  const gap = bLabel && Math.abs(ya - yb) < 16 ? (16 - Math.abs(ya - yb)) / 2 : 0;
-  const aFirst = ya <= yb;
-  // On narrow screens the chart scrolls: start at the newest days, where the series labels are.
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { const el = box.current; if (el) el.scrollLeft = el.scrollWidth; }, [data.length]);
+  const path = (k: "a" | "b") => data.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(d[k] ?? 0).toFixed(1)}`).join("");
+  const every = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(W / 72))));
+  const day = (iso: string) => niceDate(iso).replace(/ \d{4}$/, "");
   return (
-    <div ref={box} className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={`${label}: chart, scrolls sideways on narrow screens`}>
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full min-w-[560px]">
-      {[0, 1, 2, 3, 4].map((i) => { const v = (nice / 4) * i; return <g key={i}><line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke="var(--border)" strokeWidth="1" /><text x={P.l - 6} y={y(v) + 4} textAnchor="end" fontSize="12" fill="var(--muted-foreground)">{v}</text></g>; })}
-      {data.map((d, i) => (i % 2 === 0 || data.length < 8) && <text key={d.x} x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="var(--muted-foreground)">{d.x.slice(5)}</text>)}
-      {bLabel && <path d={path("b")} fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />}
-      <path d={path("a")} fill="none" stroke="var(--primary)" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
-      {last && <><circle cx={x(data.length - 1)} cy={y(last.a)} r="3.5" fill="var(--primary)" /><text x={x(data.length - 1) + 9} y={ya + 4 + (aFirst ? -gap : gap)} fontSize="13" fontWeight="600" fill="var(--primary)">{aLabel} {last.a}</text></>}
-      {last && bLabel && <><circle cx={x(data.length - 1)} cy={y(last.b ?? 0)} r="3.5" fill="var(--accent)" /><text x={x(data.length - 1) + 9} y={yb + 4 + (aFirst ? gap : -gap)} fontSize="13" fontWeight="600" fill="var(--accent)">{bLabel} {last.b ?? 0}</text></>}
-    </svg>
+    <div ref={box} className="min-w-0">
+      <p aria-hidden className="mb-2 flex gap-5 text-[13px]"><span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-primary" />{aLabel} enquiries</span>{bLabel && <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed" style={{ borderColor: "var(--bad)" }} />{bLabel}</span>}</p>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="block max-w-full">
+        {[0, 1, 2, 3, 4].map((i) => { const v = (nice / 4) * i; return <g key={i}><line x1={P.l} x2={W} y1={y(v)} y2={y(v)} stroke="var(--border)" /><text x={0} y={y(v) + 4} fontSize="12" fill="var(--muted-foreground)">{v}</text></g>; })}
+        {data.map((d, i) => (data.length - 1 - i) % every === 0 && <text key={d.x} x={x(i)} y={H - 6} textAnchor={i === data.length - 1 ? "end" : "middle"} fontSize="12" fill="var(--muted-foreground)">{day(d.x)}</text>)}
+        <path d={path("a")} fill="none" stroke="var(--primary)" strokeWidth="2" />
+        {bLabel && <path d={path("b")} fill="none" stroke="var(--bad)" strokeWidth="2" strokeDasharray="5 3" />}
+        {data.map((d, i) => <rect key={d.x} x={x(i) - 3} y={y(d.a) - 3} width="6" height="6" fill="var(--primary)" />)}
+      </svg>
     </div>
   );
 }
 
-/** Horizontal bars, sorted by the caller. One accent for the emphasised row, ink for the rest. */
-export function HBars({ rows, label, emphasise = 0, unit = "" }: { rows: { label: string; n: number }[]; label: string; emphasise?: number; unit?: string }) {
+/** Ruled bars in the docket's manner: a line on a rule, ending in a square mark. */
+export function HBars({ rows, label, unit = "" }: { rows: { label: string; n: number; colour?: string }[]; label: string; unit?: string }) {
   const id = useId();
   const max = Math.max(1, ...rows.map((r) => r.n));
   return (
-    <ul aria-label={label} className="space-y-2.5">
-      {rows.map((r, i) => (
-        <li key={r.label + id} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-sm sm:grid-cols-[11rem_1fr_auto]">
-          <span className="truncate" title={r.label}>{r.label}</span>
-          <span className="h-3 rounded-sm bg-muted" aria-hidden><span className="block h-3 rounded-sm" style={{ width: `${(r.n / max) * 100}%`, background: i === emphasise ? "var(--accent)" : "var(--primary)", opacity: i === emphasise ? 1 : 0.75, transition: "width 220ms ease" }} /></span>
-          <span className="tnum w-12 text-right font-medium">{r.n}{unit}</span>
+    <ul aria-label={label} className="divide-y divide-border">
+      {rows.map((r) => (
+        <li key={r.label + id} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 py-2 text-sm sm:grid-cols-[11rem_1fr_auto]">
+          <span className="break-words leading-snug">{r.label}</span>
+          <span className="relative mr-2 h-3" aria-hidden><span className="absolute inset-x-0 top-1.5 h-px bg-border" />{r.n > 0 && <span className="meter absolute left-0 top-1 h-[5px]" style={{ width: `${(r.n / max) * 100}%`, background: r.colour ?? "var(--primary)" }}><span className="absolute -right-1.5 -top-1 h-[13px] w-[13px] border-2 border-card" style={{ background: r.colour ?? "var(--primary)" }} /></span>}</span>
+          <span className="tnum w-10 text-right font-medium">{r.n}{unit}</span>
         </li>
       ))}
     </ul>

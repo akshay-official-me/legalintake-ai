@@ -1,3 +1,4 @@
+import { niceStamp } from "./dates";
 import { safeCell } from "./export";
 import type { AuditEntry, MatterRec } from "./db";
 import { statusOf, typeLabel } from "./queue";
@@ -14,7 +15,7 @@ export const fileJson = (ms: MatterRec[]) => JSON.stringify(fileLines(ms), null,
 export const auditCsv = (a: AuditEntry[]) => csv(["time", "actor", "ref", "event", "detail"], a.map((x) => [x.at, x.actor, x.ref, x.event, x.detail]));
 /** The text file says what it is on its first line, so an unapproved draft cannot pass as an approved memo. */
 export const memoText = (m: MatterRec) => (m.decision?.outcome === "approved"
-  ? `APPROVED IN DEMO by ${m.decision.by}, ${m.decision.at.slice(0, 16).replace("T", " ")} UTC. SAMPLE data, not legal advice.\n\n${m.decision.memo ?? ""}`
+  ? `APPROVED IN DEMO by ${m.decision.by}, ${niceStamp(m.decision.at)}. SAMPLE data, not legal advice.\n\n${m.decision.memo ?? ""}`
   : `DRAFT, NOT APPROVED. SAMPLE data, not legal advice.\n\n${m.memo}`);
 export function download(name: string, type: string, body: string) {
   const url = URL.createObjectURL(new Blob([body], { type }));

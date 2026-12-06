@@ -1,4 +1,5 @@
 "use client";
+import { niceDate } from "@/lib/dates";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SiteShell } from "@/components/kit/site-shell";
@@ -17,7 +18,7 @@ export function ShareView() {
             <h1 className="break-words text-3xl">{x.type}</h1>
             <p className="num mt-1 text-xs text-muted-foreground">Matter {x.ref}</p>
             <p className="mt-3 flex flex-wrap gap-2"><Badge>Urgency: {x.tier}</Badge><Badge>Conflict check: {x.conflict} · {x.hits} match(es)</Badge><Badge>{x.status}</Badge></p>
-            {x.limitation && <p className="num mt-3 text-sm">Sample limitation date {x.limitation}{x.days === null ? "" : ` · ${x.days} days from the sample date`}</p>}
+            {x.limitation && <p className="num mt-3 text-sm">Sample limitation date {niceDate(x.limitation)}{x.days === null ? "" : ` · ${x.days} days from the sample date`}</p>}
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{x.reasons.map((r, n) => <li key={n} className="break-words">{r}</li>)}</ul>
             <p className="mt-3 break-words text-xs text-muted-foreground">{x.basis}</p>
           </Card>

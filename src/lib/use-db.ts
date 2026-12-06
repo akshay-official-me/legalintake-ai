@@ -6,7 +6,7 @@ const listeners = new Set<() => void>();
 const subscribe = (cb: () => void) => { listeners.add(cb); window.addEventListener("storage", cb); return () => { listeners.delete(cb); window.removeEventListener("storage", cb); }; };
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 /** Data saved by the first version of this demo. It is not read any more, so it is removed rather than left behind. */
-const OLD_KEYS = ["legalintake:v1"];
+const OLD_KEYS = ["legalintake:v1", "legalintake:v2"];
 const dropOld = () => OLD_KEYS.forEach((k) => localStorage.removeItem(k));
 let memory: string | null = null; // fallback when storage is blocked
 
