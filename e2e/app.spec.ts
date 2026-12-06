@@ -401,3 +401,11 @@ test("the sooner hearing leads, and a phone can approve from the pinned bar", as
   await bar.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(bar).toContainText("approved", { ignoreCase: true });
 });
+test("lists show readable dates, not raw ISO", async ({ page }) => {
+  await signIn(page);
+  for (const p of ["activity", "integrations", "history", "queue", "rules", "analytics"]) {
+    await page.goto(`/app/${p}/`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.locator("main").innerText()).not.toMatch(/\d{4}-\d\d-\d\d/);
+  }
+});

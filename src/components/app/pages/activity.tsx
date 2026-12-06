@@ -1,4 +1,5 @@
 "use client";
+import { niceStamp } from "@/lib/dates";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, Empty, PageHeader, inputCls } from "@/components/kit/ui";
@@ -26,7 +27,7 @@ export function ActivityPage() {
           <div className="relative overflow-x-auto rounded-sm border border-border bg-card" tabIndex={0} role="region" aria-label="Activity table">
             <table className="w-full min-w-[620px] text-left text-sm">
               <thead><tr className="border-b border-border text-xs text-muted-foreground"><th scope="col" className="px-4 py-2.5">Time (UTC)</th><th scope="col">Person</th><th scope="col">Ref</th><th scope="col">Event</th><th scope="col" className="pr-4">Detail</th></tr></thead>
-              <tbody>{rows.slice(0, limit).map((a) => <tr key={a.id} className="border-b border-border align-top last:border-0"><td className="num whitespace-nowrap px-4 py-2.5 text-xs">{a.at.slice(0, 16).replace("T", " ")}</td><td className="pr-3">{a.actor}</td><td className="num pr-3 text-xs">{s.matters[a.ref] ? <Link className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4" href={`/app/matter/?id=${a.ref}`}>{a.ref}</Link> : a.ref}</td><td className="pr-3">{a.event}</td><td className="min-w-40 break-words pr-4 text-muted-foreground">{a.detail}</td></tr>)}</tbody>
+              <tbody>{rows.slice(0, limit).map((a) => <tr key={a.id} className="border-b border-border align-top last:border-0"><td className="num whitespace-nowrap px-4 py-2.5 text-xs">{niceStamp(a.at)}</td><td className="pr-3">{a.actor}</td><td className="num pr-3 text-xs">{s.matters[a.ref] ? <Link className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4" href={`/app/matter/?id=${a.ref}`}>{a.ref}</Link> : a.ref}</td><td className="pr-3">{a.event}</td><td className="min-w-40 break-words pr-4 text-muted-foreground">{a.detail}</td></tr>)}</tbody>
             </table>
           </div>
           {rows.length > limit && <Button variant="outline" className="mt-3" onClick={() => setLimit(limit + 40)}>Show more ({rows.length - limit} older)</Button>}

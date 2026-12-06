@@ -1,4 +1,5 @@
 "use client";
+import { niceDate } from "@/lib/dates";
 import { revokeKey } from "@/lib/actions";
 import { useState } from "react";
 import { Badge, Button, Card, Dialog, Field, PageHeader, inputCls } from "@/components/kit/ui";
@@ -44,7 +45,7 @@ export function IntegrationsPage() {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2"><h2>Demo API keys</h2><Button disabled={!admin} onClick={() => setOpen(true)}><Icon name="key" size={16} />Create demo key</Button></div>
       <ul className="mt-3 divide-y divide-border rounded-sm border border-border bg-card">
         {s.apiKeys.length === 0 && <li className="p-4 text-sm text-muted-foreground">No keys yet.</li>}
-        {s.apiKeys.map((k) => <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"><div className="min-w-0"><p className="break-words text-sm font-medium">{k.name}</p><p className="num text-xs text-muted-foreground">{k.prefix}… · created {k.createdAt.slice(0, 10)}</p></div><Button size="sm" variant="ghost" disabled={!admin} onClick={() => revoke(k.id)}>Revoke<span className="sr-only"> {k.name}</span></Button></li>)}
+        {s.apiKeys.map((k) => <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"><div className="min-w-0"><p className="break-words text-sm font-medium">{k.name}</p><p className="num text-xs text-muted-foreground">{k.prefix}… · created {niceDate(k.createdAt.slice(0, 10))}</p></div><Button size="sm" variant="ghost" disabled={!admin} onClick={() => revoke(k.id)}>Revoke<span className="sr-only"> {k.name}</span></Button></li>)}
       </ul>
       <Dialog open={open} onClose={close} title={secret ? "Your demo key" : "Create a demo key"}>
         {secret ? <div className="space-y-3"><p className="text-sm text-muted-foreground">Shown once. It is a random string that unlocks nothing.</p><code className="num block break-all rounded-sm bg-muted p-3 text-xs">{secret}</code><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => void copy(secret)}>Copy</Button><Button onClick={close}>Done</Button></div></div> : (
