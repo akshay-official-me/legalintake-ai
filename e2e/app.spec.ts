@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const KEY = "legalintake:v5";
+const KEY = "legalintake:v6";
 const signIn = async (page: Page, who = "Marguerite Hale") => {
   await page.goto("/signin/");
   await page.getByRole("button", { name: new RegExp(`Continue as ${who}`) }).click();

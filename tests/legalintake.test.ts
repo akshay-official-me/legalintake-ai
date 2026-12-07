@@ -4,7 +4,7 @@ import { demoRun } from "@/lib/agent";
 import { addDays, daysBetween, parseDate, triage } from "@/lib/triage";
 import { checkConflicts, levenshtein, matchName, normalise, splitParties } from "@/lib/conflicts";
 import { buildMemo, excerptSummary, heuristicDeps, missingFields, runIntake } from "@/lib/agent";
-import { MAX_AUDIT, addAudit, emptyState, parseState, validateApproval, validateIntake, validateRules, type State } from "@/lib/db";
+import { MAX_AUDIT, addAudit, emptyState, parseState, validateApproval, validateIntake, validateRules, SAMPLE_START, type State } from "@/lib/db";
 import { safeCell } from "@/lib/export";
 import { addEntry, addIntake, applyRules, applyRun, assign, decide, editFacts, keepMemo, previewRules, regenerate, removeMember, reopen, saveMemo, saveNote, saveSettings, setArchived, toggleStar, undoChange } from "@/lib/actions";
 import { seedState } from "@/lib/seed";
@@ -299,5 +299,16 @@ describe("approved memo", () => {
     expect(approved.length).toBeGreaterThan(0);
     for (const m of approved) { expect(m.decision!.memo).not.toContain("DRAFT"); expect(m.memo).toContain("DRAFT FOR ATTORNEY REVIEW"); }
     expect(finalMemo("My own title\nbody")).toBe("My own title\nbody");
+  });
+});
+
+describe("sample history times", () => {
+  it("never records anything after the demo's now, or before the inquiry arrived", () => {
+    const s = seedState();
+    for (const a of s.audit) expect(Date.parse(a.at), `${a.ref} ${a.at}`).toBeLessThanOrEqual(SAMPLE_START);
+    for (const m of Object.values(s.matters)) {
+      if (!m.decision) continue;
+      expect(Date.parse(m.decision.at), m.id).toBeGreaterThan(Date.parse(`${m.received.replace(" ", "T")}:00Z`));
+    }
   });
 });

@@ -1,7 +1,7 @@
 // Deterministic sample workspace: today's inquiries plus two weeks of already-decided ones. All of it is fictional.
 import { decide, makeRec, saveNote } from "./actions";
 import { INTAKES, type Intake, type MatterTypeId } from "./data";
-import { emptyState, type Member, type State } from "./db";
+import { emptyState, SAMPLE_START, type Member, type State } from "./db";
 
 export const MEMBERS: Member[] = [
   { id: "m-hale", name: "Marguerite Hale", email: "marguerite@harlowpryce.example", role: "admin", status: "active" },
@@ -39,7 +39,9 @@ export function seedState(): State {
   // Replay decisions for the past inquiries, with sample timestamps after each arrived.
   old.forEach((i, n) => {
     const who = MEMBERS[n % 2];
-    const at = new Date(Date.parse(`${i.received.replace(" ", "T")}:00Z`) + [2, 3, 5, 9, 21, 30][n % 6] * 3_600_000).toISOString();
+    const arrived = Date.parse(`${i.received.replace(" ", "T")}:00Z`), later = arrived + [2, 3, 5, 9, 21, 30][n % 6] * 3_600_000;
+    // Never after the demo's "now": a decision from the future would sort above what the visitor does.
+    const at = new Date(later < SAMPLE_START ? later : arrived + 2 * 3_600_000).toISOString();
     s = { ...s, me: who.id, matters: { ...s.matters, [i.id]: { ...s.matters[i.id], assignee: who.name } } };
     const level = s.matters[i.id].run.conflicts.level;
     if (level === "Review") s = saveNote(s, i.id, "Former matter reviewed by the partner: unrelated (sample note).").s;
