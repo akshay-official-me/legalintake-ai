@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "./icons";
 
 const subscribe = (cb: () => void) => {
@@ -22,5 +22,16 @@ export function ThemeToggle() {
     </button>
   );
 }
-// Inline script (rendered in <head>) avoids a flash of the wrong theme.
+/** If React ever re-renders <html> on the client (any hydration mismatch), the class set before paint is lost: put it back. */
+export function ThemeKeeper() {
+  useLayoutEffect(() => {
+    // Plain code, not eval of themeInitScript: the site's Content-Security-Policy forbids evaluating strings.
+    try {
+      const t = localStorage.getItem("theme");
+      if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+    } catch { /* private mode */ }
+  }, []);
+  return null;
+}
+// Inline script (first thing in <body>) avoids a flash of the wrong theme.
 export const themeInitScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;

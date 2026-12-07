@@ -420,3 +420,35 @@ test("on a laptop screen Approve memo is pinned in view, and approval removes th
   await expect(page.getByText("Approved (demo)")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("DRAFT FOR ATTORNEY REVIEW");
 });
+
+test("saved dark mode survives repeated reloads with no script errors", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  const first = await page.goto("/");
+  expect(first?.headers()["content-security-policy"]).toContain("script-src"); // tested under the live policy
+  for (let i = 0; i < 40; i++) {
+    await page.reload();
+    await page.waitForTimeout(100);
+    expect(errors).toEqual([]);
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  }
+});
+
+test("dark mode stays even when React has to re-render the page", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  await page.route(/:4421\/$/, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace(">Every inquiry triaged before the clock is.</h1>", ">Every inquiry triaged.</h1>") });
+  });
+  await page.goto("/");
+  await expect.poll(() => errors.length).toBeGreaterThan(0); // the forced mismatch really happened
+  await expect(page.locator("h1")).toContainText("before the clock is");
+  await page.waitForTimeout(500);
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expect(errors.filter((e) => !e.includes("#418"))).toEqual([]); // only the mismatch we forced
+});

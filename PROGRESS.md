@@ -16,3 +16,4 @@ Verified live (6 Dec IST): Design QA fixes deployed and checked in Chromium at 1
 Design QA 7 Dec (7.9) fixes: all 5 items, 4ab8fbc, deployed and checked live in Chromium 1280/360 light/dark. Also US spelling (inquiry), state key v4. Gates: 68 unit, 33 e2e + axe. QA re-score pending.
 Design QA round 2 (7 Dec, 7.9): all 5 items, a8c0d00, CI deploy success, checked live 1280/360 light/dark. State key v5; decision.memo = finalMemo (no DRAFT title); desktop actions live in the pinned bar. 69 unit, 34 e2e+axe. Last fix round; QA re-score pending.
 - 7 Dec: sample decision times can no longer be after the demo now (H-18); state key v6.
+- 7 Dec: same preventive dark-mode fix as SupportPilot (theme script in <body>, ThemeKeeper); e2e serves with public/_headers.

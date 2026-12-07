@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Libre_Caslon_Text, Source_Sans_3, Red_Hat_Mono } from "next/font/google";
 import { AISettingsProvider } from "@/lib/ai-settings";
-import { themeInitScript } from "@/components/kit/theme-toggle";
+import { ThemeKeeper, themeInitScript } from "@/components/kit/theme-toggle";
 import "./globals.css";
 
 // next/font fetches these free fonts at build time and self-hosts them: no CDN request at runtime.
@@ -17,8 +17,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable} h-full antialiased`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
-      <body className="flex min-h-full flex-col"><AISettingsProvider>{children}</AISettingsProvider></body>
+      <body className="flex min-h-full flex-col">
+        {/* Keep this in <body>: a hand-written <head> here can make React hydrate <body> from inside <head> on some loads. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <ThemeKeeper />
+        <AISettingsProvider>{children}</AISettingsProvider>
+      </body>
     </html>
   );
 }
