@@ -14,7 +14,7 @@ const RANKED = INTAKES.map((i) => ({ i, r: demoRun(i) })).sort((a, b) => TIER_RA
 const TOP = RANKED[0];
 const cta = "inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-5 text-sm font-semibold";
 const FEATURES = [
-  ["A queue ordered by urgency", "Search, filter, assign and archive in bulk. Each enquiry carries the reasons for its urgency."],
+  ["A queue ordered by urgency", "Search, filter, assign and archive in bulk. Each inquiry carries the reasons for its urgency."],
   ["A conflict check that cites its entry", "Exact and near-spelling matches against a sample list, with the entry that caused each hit."],
   ["An attorney gate", "Hard conflicts cannot be approved. Review hits need a tick and a note. Dates must be verified by a person."],
   ["Your words are not overwritten", "Memos are editable. If the checks change later, your text is kept and flagged."],
@@ -30,9 +30,9 @@ export function Landing() {
       <div className="space-y-14">
         <section aria-labelledby="hero-h">
           <div className="masthead grid items-end gap-6 pb-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <h1 id="hero-h" className="text-[2.6rem] leading-[1.05] sm:text-6xl">Every enquiry triaged <em className="text-primary">before the clock is.</em></h1>
+            <h1 id="hero-h" className="text-[2.6rem] leading-[1.05] sm:text-6xl">Every inquiry triaged <em className="text-primary">before the clock is.</em></h1>
             <div>
-              <p className="text-[15px]">A conflict check against the firm&apos;s list, a deadline estimate with its reasons, and a draft memo. No memo is approved without an attorney. With your own key, the enquiry text goes to that provider when you press Run.</p>
+              <p className="text-[15px]">A conflict check against the firm&apos;s list, a deadline estimate with its reasons, and a draft memo. No memo is approved without an attorney. With your own key, the inquiry text goes to that provider when you press Run.</p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link href="/signin/" className={`${cta} bg-primary text-primary-foreground`}>Open the live demo<Icon name="chevron" size={14} /></Link>
                 <a href="#how" className={`${cta} border border-border bg-card`}>See how it works</a>
@@ -57,7 +57,7 @@ export function Landing() {
         <section id="how" aria-labelledby="how-h" className="grid scroll-mt-4 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div>
             <h2 id="how-h" className="!text-3xl">The evidence stays in view</h2>
-            <p className="mt-2 max-w-md text-[15px] text-muted-foreground">This is the most pressing sample enquiry. Dates and opposing-party names are marked in the prospect&apos;s own words, next to the reasons the rules gave.</p>
+            <p className="mt-2 max-w-md text-[15px] text-muted-foreground">This is the most pressing sample inquiry. Dates and opposing-party names are marked in the prospect&apos;s own words, next to the reasons the rules gave.</p>
             <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">{TOP.r.triage.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
           <figure className="paper min-w-0 px-6 py-7 sm:px-10">
@@ -74,7 +74,7 @@ export function Landing() {
         </section>
 
         <section className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-xl text-sm">Memos in demo mode are fixed templates, not an LLM. With your own API key a model summarises the facts; conflicts, dates and urgency stay rule-based.</p>
+          <p className="max-w-xl text-sm">Memos in demo mode are fixed templates, not an LLM. With your own API key a model summarizes the facts; conflicts, dates and urgency stay rule-based.</p>
           <Link href="/signin/" className={`${cta} bg-primary text-primary-foreground`}>Try it now</Link>
         </section>
         <p className="text-xs text-muted-foreground">Not legal advice. {FIRM} and every client, party and matter here are fictional. Dates are checked against a fixed sample date ({niceDate(SAMPLE_TODAY)}) and illustrative periods.</p>

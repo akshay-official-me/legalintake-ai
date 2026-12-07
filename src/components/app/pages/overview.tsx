@@ -58,13 +58,13 @@ export function Overview() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Tour />
-          {allowed(s, "edit") && <Link href="/app/queue/?new=1" className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 text-sm font-semibold text-primary-foreground"><Icon name="plus" size={16} />Add an enquiry</Link>}
+          {allowed(s, "edit") && <Link href="/app/queue/?new=1" className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 text-sm font-semibold text-primary-foreground"><Icon name="plus" size={16} />Add an inquiry</Link>}
         </div>
       </div>
 
       <section aria-labelledby="wait-h" className="rise mt-6 border border-border bg-card px-3 pb-1 pt-4 sm:px-5">
         <h2 id="wait-h" className="mb-3">Awaiting an attorney</h2>
-        {waiting.length === 0 ? <div className="pb-4"><Empty title="Nothing waiting" body="Every matter has a decision or is archived. Add an enquiry to see it checked." /></div> : (
+        {waiting.length === 0 ? <div className="pb-4"><Empty title="Nothing waiting" body="Every matter has a decision or is archived. Add an inquiry to see it checked." /></div> : (
           <>
             <DocketHead today={SAMPLE_TODAY} side="Urgency, conflict, decision due" />
             <DocketList rows={waiting} today={SAMPLE_TODAY} label="Nearest dates" side={(r) => <><span className="flex flex-wrap gap-1.5"><TierBadge tier={r.m.run.triage.tier} />{r.m.run.conflicts.level !== "Clear" && <ConflictBadge level={r.m.run.conflicts.level} />}</span><SlaBadge m={r.m} /></>} />
@@ -81,7 +81,7 @@ export function Overview() {
       )}
 
       <p className="mt-6 border-t border-border pt-3 text-[13px] text-muted-foreground">
-        ● sample limitation date · ■ hearing date given by the prospect · colour follows urgency. Sample decision targets: {Object.entries(TARGET_H).map(([t, h]) => `${t} ${h} h`).join(", ")}. The sample clock starts on 1 Dec 2026 (UTC). No memo reaches the matter file without an attorney; nothing is sent.
+        ● sample limitation date · ■ hearing date given by the prospect · color follows urgency. Sample decision targets: {Object.entries(TARGET_H).map(([t, h]) => `${t} ${h} h`).join(", ")}. The sample clock starts on 1 Dec 2026 (UTC). No memo reaches the matter file without an attorney; nothing is sent.
       </p>
     </>
   );

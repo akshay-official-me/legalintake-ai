@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const KEY = "legalintake:v3";
+const KEY = "legalintake:v4";
 const signIn = async (page: Page, who = "Marguerite Hale") => {
   await page.goto("/signin/");
   await page.getByRole("button", { name: new RegExp(`Continue as ${who}`) }).click();
@@ -34,7 +34,7 @@ test("value flow: reasons, attorney gate, history export, persistence", async ({
   await signIn(page);
   await matter(page, "S-01");
   const trace = page.getByRole("list", { name: "Agent steps" });
-  for (const t of ["Read the enquiry", "Checked for conflicts", "Dated the urgency", "Drafted the memo"]) await expect(trace).toContainText(t);
+  for (const t of ["Read the inquiry", "Checked for conflicts", "Dated the urgency", "Drafted the memo"]) await expect(trace).toContainText(t);
   await expect(page.getByText("not an LLM").first()).toBeVisible();
   await expect(page.locator("main mark.evidence").first()).toBeVisible();
   await approve(page).click();
@@ -73,11 +73,11 @@ test("a paralegal cannot decide or change rules", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Add to the draft list" })).toBeDisabled();
 });
 
-test("adding an enquiry checks it; queue search and filters work", async ({ page }) => {
+test("adding an inquiry checks it; queue search and filters work", async ({ page }) => {
   await signIn(page);
   await page.goto("/app/queue/");
-  await page.getByRole("button", { name: "Add enquiry" }).click();
-  const d = page.getByRole("dialog", { name: "Add an enquiry" });
+  await page.getByRole("button", { name: "Add inquiry" }).click();
+  const d = page.getByRole("dialog", { name: "Add an inquiry" });
   await d.getByRole("button", { name: "Run intake checks" }).click();
   await expect(d.getByRole("alert")).toContainText("name");
   await d.getByLabel("Prospect name").fill("Sample Prospect");
@@ -182,7 +182,7 @@ const mockModel = async (page: Page, hold?: Promise<void>) => {
   await page.route("https://api.openai.com/**", async (r) => { await hold; await r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ choices: [{ message: { content: '{"summary":"Mocked model summary."}' } }] }) }); });
 };
 const ownKey = async (page: Page) => {
-  await page.getByText("Summarise the facts with your own model").click();
+  await page.getByText("Summarize the facts with your own model").click();
   await page.getByRole("radio", { name: "Use my own key" }).click();
   await page.getByLabel("API key").fill("sk-test-not-real-123");
 };
@@ -230,7 +230,7 @@ for (const close of [false, true]) test(`text typed during a model run is not re
   await expect(page.getByText("Waiting for your model")).toBeVisible();
   await editMemo(page);
   await memoBox(page).fill("Typed while waiting");
-  if (close) await page.getByText("Summarise the facts with your own model").click();
+  if (close) await page.getByText("Summarize the facts with your own model").click();
   release();
   await expect(replaceDialog(page)).toBeVisible();
   await replaceDialog(page).getByRole("button", { name: "Keep my memo" }).click();
@@ -334,7 +334,7 @@ test("a model result waiting for confirmation is dropped if the checks change in
   await expect(approve(page)).toBeDisabled();
 });
 
-test("a sent enquiry is logged even if the provider refuses it", async ({ page }) => {
+test("a sent inquiry is logged even if the provider refuses it", async ({ page }) => {
   await page.route("https://api.openai.com/**", (r) => r.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
   await signIn(page);
   await matter(page, "S-01");
@@ -342,7 +342,7 @@ test("a sent enquiry is logged even if the provider refuses it", async ({ page }
   await page.getByRole("button", { name: "Run with my model" }).click();
   await expect(alert(page)).toBeVisible();
   await page.goto("/app/activity/");
-  await expect(page.getByText("enquiry sent to provider").first()).toBeVisible();
+  await expect(page.getByText("inquiry sent to provider").first()).toBeVisible();
 });
 
 test("switching to demo mode stops a model run", async ({ page }) => {

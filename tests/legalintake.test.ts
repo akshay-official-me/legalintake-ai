@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { INTAKES, CLIENTS, SAMPLE_TODAY } from "@/lib/data";
+import { demoRun } from "@/lib/agent";
 import { addDays, daysBetween, parseDate, triage } from "@/lib/triage";
 import { checkConflicts, levenshtein, matchName, normalise, splitParties } from "@/lib/conflicts";
 import { buildMemo, excerptSummary, heuristicDeps, missingFields, runIntake } from "@/lib/agent";
@@ -171,7 +172,7 @@ describe("undo reverses only its own action", () => {
   });
 });
 describe("intake, rules, queue and analytics", () => {
-  it("adds an enquiry, checks it and numbers it", () => {
+  it("adds an inquiry, checks it and numbers it", () => {
     const r = addIntake(as(), { ...form, adverse: "Penhallow Logistics" });
     expect(r.id).toBe("C-1"); expect(r.s.matters["C-1"].run.conflicts.level).toBe("Hard"); expect(r.s.notices[0].href).toContain("C-1");
   });
@@ -205,10 +206,10 @@ describe("exports and share links", () => {
     expect(fileCsv(done).split("\n")).toHaveLength(done.length + 1); expect(JSON.parse(fileJson(done))).toHaveLength(done.length);
     expect(auditCsv(s.audit)).toContain("\n"); expect(memoText(s.matters["S-01"]).split("\n")[0]).toContain("NOT APPROVED");
   });
-  it("share links hold no names, email, enquiry text or safety flag, and reject tampering", () => {
-    const m = editFacts(as(), "S-01", { matterType: "injury", keyDate: "2024-12-09", adverse: "Gannet Freight Services", description: "A lorry reversed into me at work and broke my wrist.", hearingDate: "", safety: true }).s.matters["S-01"];
+  it("share links hold no names, email, inquiry text or safety flag, and reject tampering", () => {
+    const m = editFacts(as(), "S-01", { matterType: "injury", keyDate: "2024-12-09", adverse: "Gannet Freight Services", description: "A truck reversed into me at work and broke my wrist.", hearingDate: "", safety: true }).s.matters["S-01"];
     const x = summaryOf(m), t = JSON.stringify(x);
-    for (const secret of ["Joanna", "mailbox", "lorry", "Gannet", "safety"]) expect(t).not.toContain(secret);
+    for (const secret of ["Joanna", "mailbox", "truck", "Gannet", "safety"]) expect(t).not.toContain(secret);
     expect(decodeShare(encodeShare(x))).toEqual(x); expect(decodeShare("!!!")).toBeNull(); expect(decodeShare(encodeShare({ ...x, reasons: ["a".repeat(999)] }))).toBeNull();
   });
   it("marks dates and opposing names as evidence without losing text", () => {
@@ -279,5 +280,13 @@ describe("QA re-test on a686c84", () => {
     for (const adverse of ["???", "Nobody Known; --"]) { const r = checkConflicts({ name: "Some One", adverse }); expect(r.level).toBe("Review"); expect(r.unchecked).toHaveLength(1); }
     const s = editFacts(as(), "S-01", { matterType: "injury", keyDate: "2024-12-09", adverse: "???", description: "Something happened to me at the depot.", hearingDate: "", safety: false });
     expect(s.s.matters["S-01"].memo).toMatch(/could not be checked/);
+  });
+});
+
+describe("Design QA 7 Dec", () => {
+  it("triage step names the reason that set the urgency, in plain words", () => {
+    const step = demoRun(INTAKES.find((i) => i.id === "S-05")!).steps[2];
+    expect(step.output).toMatch(/^Critical\. A hearing is listed in 9 days/);
+    expect(step.input).toContain("no safety concern flagged");
   });
 });

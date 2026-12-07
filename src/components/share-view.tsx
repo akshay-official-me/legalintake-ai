@@ -13,7 +13,7 @@ export function ShareView() {
     <SiteShell name="LegalIntake AI" tagline="Shared check summary · portfolio demo" repo="https://github.com/akshay-official-me/legalintake-ai">
       {!x ? <div className="space-y-4"><h1 className="text-3xl">Shared summary</h1><Empty title="This share link cannot be read" body="It is incomplete or has been changed." action={home} /></div> : (
         <div className="mx-auto max-w-2xl space-y-4">
-          <p className="rounded-sm bg-muted p-3 text-sm"><strong>SAMPLE demo data, unverified. Not legal advice.</strong> The content travels inside the link, so anyone can alter it. It is not signed. No names, email address or enquiry text are included.</p>
+          <p className="rounded-sm bg-muted p-3 text-sm"><strong>SAMPLE demo data, unverified. Not legal advice.</strong> The content travels inside the link, so anyone can alter it. It is not signed. No names, email address or inquiry text are included.</p>
           <Card className="sheet !pl-6">
             <h1 className="break-words text-3xl">{x.type}</h1>
             <p className="num mt-1 text-xs text-muted-foreground">Matter {x.ref}</p>

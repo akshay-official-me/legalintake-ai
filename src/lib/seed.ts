@@ -1,4 +1,4 @@
-// Deterministic sample workspace: today's enquiries plus two weeks of already-decided ones. All of it is fictional.
+// Deterministic sample workspace: today's inquiries plus two weeks of already-decided ones. All of it is fictional.
 import { decide, makeRec, saveNote } from "./actions";
 import { INTAKES, type Intake, type MatterTypeId } from "./data";
 import { emptyState, type Member, type State } from "./db";
@@ -36,7 +36,7 @@ export function seedState(): State {
   let s: State = { ...emptyState(), seeded: true, clockOrigin: Date.now(), members: MEMBERS };
   const old = past();
   for (const i of [...INTAKES, ...old]) s = { ...s, matters: { ...s.matters, [i.id]: makeRec(i, s) }, order: [...s.order, i.id] };
-  // Replay decisions for the past enquiries, with sample timestamps after each arrived.
+  // Replay decisions for the past inquiries, with sample timestamps after each arrived.
   old.forEach((i, n) => {
     const who = MEMBERS[n % 2];
     const at = new Date(Date.parse(`${i.received.replace(" ", "T")}:00Z`) + [2, 3, 5, 9, 21, 30][n % 6] * 3_600_000).toISOString();

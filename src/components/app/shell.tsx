@@ -1,4 +1,6 @@
 "use client";
+import { SAMPLE_TODAY } from "@/lib/data";
+import { niceDate } from "@/lib/dates";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -97,7 +99,7 @@ function Inner({ children }: { children: ReactNode }) {
       <header className="masthead no-print bg-card">
         <div className="mx-auto flex max-w-[80rem] items-center gap-2 px-3 py-2 sm:px-6">
           <button className="flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-border lg:hidden" aria-label="Open navigation" onClick={() => setNavAt(path)}><Icon name="menu" /></button>
-          <Link href="/app/" className="flex min-h-11 min-w-0 items-center gap-2.5"><span className="hidden sm:block"><Mark /></span><span className="min-w-0"><span className="font-display block text-lg leading-tight sm:text-2xl">LegalIntake</span><span className="hidden break-words text-[13px] text-muted-foreground sm:block">{s.settings.desk} · fictional firm</span></span></Link>
+          <Link href="/app/" className="flex min-h-11 min-w-0 items-center gap-2.5"><span className="hidden sm:block"><Mark /></span><span className="min-w-0"><span className="font-display block text-lg leading-tight sm:text-2xl">LegalIntake</span><span className="hidden break-words text-[13px] text-muted-foreground sm:block">{s.settings.desk} · fictional firm · sample date {niceDate(SAMPLE_TODAY)}</span></span></Link>
           <div className="flex-1" />
           <button onClick={() => setPalette(true)} className="hidden min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm border border-border px-3 text-sm text-muted-foreground hover:bg-muted min-[400px]:flex" aria-label="Open command palette">
             <Icon name="search" size={16} /><span className="hidden md:inline">Find a matter</span><kbd className="num hidden rounded border border-border px-1.5 text-xs md:inline">⌘K</kbd>
@@ -224,7 +226,7 @@ function PaletteBody({ onClose, s, onReset }: PaletteProps) {
   const go = (href: string) => () => router.push(href);
   const cmds: Cmd[] = [
     ...[...NAV, ...NAV2].map((n) => ({ id: n.href, label: `Go to ${n.label}`, hint: "Page", run: go(n.href) })),
-    ...(allowed(s, "edit") ? [{ id: "new", label: "Add an enquiry", hint: "Action", run: go("/app/queue/?new=1") }] : []),
+    ...(allowed(s, "edit") ? [{ id: "new", label: "Add an inquiry", hint: "Action", run: go("/app/queue/?new=1") }] : []),
     { id: "theme", label: "Toggle light / dark", hint: "Action", run: () => { const d = !document.documentElement.classList.contains("dark"); document.documentElement.classList.toggle("dark", d); try { localStorage.setItem("theme", d ? "dark" : "light"); } catch { /* private mode */ } } },
     { id: "reset", label: "Reset demo data", hint: "Action", run: () => { if (allowed(s, "reset")) onReset(); else toast("Only a partner can reset the workspace.", { tone: "bad" }); } },
     ...s.order.map((id) => s.matters[id]).map((m) => ({ id: m.id, label: `${m.id} · ${m.name} · ${typeLabel(m.matterType)}`, hint: m.run.triage.tier, run: go(`/app/matter/?id=${encodeURIComponent(m.id)}`) })),

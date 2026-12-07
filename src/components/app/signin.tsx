@@ -9,7 +9,7 @@ import { ROLE_LABEL, nowIso, addAudit } from "@/lib/db";
 import { MEMBERS, seedState } from "@/lib/seed";
 import { useDb } from "@/lib/use-db";
 
-const BLURB: Record<string, string> = { "m-hale": "Everything, including rules, the conflicts list, team and reset.", "m-sam": "Work the queue and decide matters at the approval gate.", "m-noor": "Take enquiries in, edit facts and drafts. Cannot decide." };
+const BLURB: Record<string, string> = { "m-hale": "Everything, including rules, the conflicts list, team and reset.", "m-sam": "Work the queue and decide matters at the approval gate.", "m-noor": "Take inquiries in, edit facts and drafts. Cannot decide." };
 export function SignIn() {
   const [s, update] = useDb();
   const router = useRouter();

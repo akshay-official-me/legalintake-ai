@@ -10,8 +10,8 @@ import { RoleNote } from "../parts";
 import { useAct, useWorkspace } from "../workspace";
 
 const LIST = [
-  { id: "form", name: "Website enquiry form", blurb: "Would send new enquiries into the intake queue." },
-  { id: "inbox", name: "Intake mailbox", blurb: "Would turn enquiry emails into draft intakes." },
+  { id: "form", name: "Website inquiry form", blurb: "Would send new inquiries into the intake queue." },
+  { id: "inbox", name: "Intake mailbox", blurb: "Would turn inquiry emails into draft intakes." },
   { id: "pms", name: "Practice management system", blurb: "Would search the real client list and open approved matters. Today you download CSV or JSON." },
   { id: "calendar", name: "Calendar", blurb: "Would put attorney-verified dates in a docket calendar." },
 ];

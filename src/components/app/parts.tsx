@@ -23,7 +23,7 @@ export function ResetDialog({ open, onClose }: { open: boolean; onClose: () => v
   const router = useRouter();
   return (
     <Dialog open={open} onClose={onClose} title="Reset the demo workspace?">
-      <p className="text-sm">Your enquiries, memos, decisions and rules in this browser are removed and the sample workspace comes back. This cannot be undone.</p>
+      <p className="text-sm">Your inquiries, memos, decisions and rules in this browser are removed and the sample workspace comes back. This cannot be undone.</p>
       <div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" onClick={() => { onClose(); resetDb(); router.replace("/signin/"); }}>Reset</Button></div>
     </Dialog>
   );

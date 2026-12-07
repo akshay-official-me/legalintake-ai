@@ -94,7 +94,7 @@ export function RulesPage() {
               <li>Conflicts: names are compared after removing punctuation and company endings: exact, near spelling, or all words of the shorter name appearing in the longer.</li>
               <li>An opposing party who is a current client is a Hard conflict. A former client needs Review. A prospect the firm is adverse to is Hard.</li>
               <li>Urgency: the key date plus the sample period gives a date; it and any hearing date are measured against the thresholds. A safety concern raises urgency.</li>
-              <li>Memo: a fixed template around an excerpt of the enquiry. Your own model can write the fact summary only.</li>
+              <li>Memo: a fixed template around an excerpt of the inquiry. Your own model can write the fact summary only.</li>
               <li>Approval: only an attorney or partner. Hard conflicts cannot be approved; Review needs a tick and a note; dates need a tick.</li>
             </ul>
             <h3 className="mt-4 !font-sans text-sm font-semibold">Before anyone uses this for real</h3>

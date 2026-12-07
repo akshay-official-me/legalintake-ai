@@ -1,4 +1,4 @@
-// Read-only share links. The summary travels inside the link itself: no server, no names, no email, no enquiry text.
+// Read-only share links. The summary travels inside the link itself: no server, no names, no email, no inquiry text.
 import type { MatterRec } from "./db";
 import { typeLabel } from "./queue";
 

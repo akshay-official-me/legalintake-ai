@@ -27,8 +27,8 @@ export function missingFields(i: Intake): string[] {
 }
 
 const NEXT: Record<string, string> = {
-  Critical: "Attorney to call the prospect within one business day and diarise the date. Do not wait for a full intake.",
-  Urgent: "Book an attorney consultation this week and diarise the date.",
+  Critical: "Attorney to call the prospect within one business day and calendar the date. Do not wait for a full intake.",
+  Urgent: "Book an attorney consultation this week and calendar the date.",
   Standard: "Schedule a standard consultation. Send the document checklist.",
   Incomplete: "Ask the prospect for the missing details before an attorney spends time on it.",
 };
@@ -78,8 +78,8 @@ export function assemble(i: Intake, s: { text: string; source: "heuristic" | "ll
   const memo = buildMemo(i, s.text, t, conflicts, ctx.partner || undefined);
   const steps: Step[] = [
     { n: 1, tool: "intake_check", source: "rules", input: `${i.id} · ${matterType(i.matterType)?.label}`, output: missing.length ? `Missing: ${missing.join("; ")}.` : "All key fields present." },
-    { n: 2, tool: "conflict_check", source: "sample-data", input: conflicts.checked.join("; ") || "(no names)", output: conflicts.unchecked ? `${conflicts.level}: ${plural(conflicts.unchecked.length, "opposing party name")} could not be checked; ${plural(conflicts.hits.length, "match", "matches")}.` : conflicts.hits.length ? `${conflicts.level}: ${plural(conflicts.hits.length, "match", "matches")} on the sample client list.` : "Clear on the sample client list." },
-    { n: 3, tool: "deadline_triage", source: "rules", input: `key date ${i.keyDate ? niceDate(i.keyDate) : "none"}, hearing ${i.hearingDate ? niceDate(i.hearingDate) : "none"}, safety ${i.safety ? "yes" : "no"}`, output: `${t.tier}${t.daysLeft !== null ? `, ${plural(t.daysLeft, "day")} to the sample limitation date` : ""}.` },
+    { n: 2, tool: "conflict_check", source: "sample-data", input: conflicts.checked.join("; ") || "(no names)", output: conflicts.unchecked ? `${conflicts.level}: ${plural(conflicts.unchecked.length, "opposing party name")} could not be checked; ${plural(conflicts.hits.length, "match", "matches")}.` : conflicts.hits.length ? `${conflicts.level}: ${plural(conflicts.hits.length, "match", "matches")} on the sample client list${conflicts.level === "Clear" ? " to note, not a conflict" : ""}.` : "Clear on the sample client list." },
+    { n: 3, tool: "deadline_triage", source: "rules", input: `key date ${i.keyDate ? niceDate(i.keyDate) : "none"}, hearing ${i.hearingDate ? niceDate(i.hearingDate) : "none"}, ${i.safety ? "safety concern flagged" : "no safety concern flagged"}`, output: `${t.tier}. ${t.reasons[0]}` },
     { n: 4, tool: "draft_memo", source: s.source, input: "intake + conflict + triage results", output: s.source === "llm" ? "Fact summary written by your model; every other section is rules." : "Fact summary is an excerpt of the intake text, not an LLM." },
   ];
   return { mode, triage: t, conflicts, memo, summary: s.text, summarySource: s.source, missing, steps };
@@ -93,6 +93,6 @@ export function confidenceOf(r: Run): Confidence {
   const similar = r.conflicts.hits.some((h) => h.how === "similar");
   if (r.triage.limitation === null || r.missing.includes("Opposing party")) return { level: "Low", why: "A date or the opposing party is missing, so a check could not run in full." };
   if (similar) return { level: "Medium", why: "A conflict match rests on similar spelling: confirm the identity." };
-  if (r.missing.length) return { level: "Medium", why: "The enquiry is thin: ask for more detail." };
+  if (r.missing.length) return { level: "Medium", why: "The inquiry is thin: ask for more detail." };
   return { level: "High", why: "All key fields are present and every match is exact. This says nothing about legal merit." };
 }

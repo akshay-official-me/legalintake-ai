@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { niceDate } from "@/lib/dates";
 
-/** Small dependency-free SVG charts. Colours come from CSS tokens so light and dark are both designed. */
+/** Small dependency-free SVG charts. Colors come from CSS tokens so light and dark are both designed. */
 export function Fig({ title, note, children, table }: { title: string; note?: string; children: React.ReactNode; table?: { head: string[]; rows: (string | number)[][] } }) {
   return (
     <figure className="min-w-0 border-t-2 border-foreground pt-3">
@@ -43,7 +43,7 @@ export function LineChart({ data, aLabel, bLabel, label }: { data: Pt[]; aLabel:
   const day = (iso: string) => niceDate(iso).replace(/ \d{4}$/, "");
   return (
     <div ref={box} className="min-w-0">
-      <p aria-hidden className="mb-2 flex gap-5 text-[13px]"><span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-primary" />{aLabel} enquiries</span>{bLabel && <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed" style={{ borderColor: "var(--bad)" }} />{bLabel}</span>}</p>
+      <p aria-hidden className="mb-2 flex gap-5 text-[13px]"><span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-primary" />{aLabel} inquiries</span>{bLabel && <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed" style={{ borderColor: "var(--bad)" }} />{bLabel}</span>}</p>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="block max-w-full">
         {[0, 1, 2, 3, 4].map((i) => { const v = (nice / 4) * i; return <g key={i}><line x1={P.l} x2={W} y1={y(v)} y2={y(v)} stroke="var(--border)" /><text x={0} y={y(v) + 4} fontSize="12" fill="var(--muted-foreground)">{v}</text></g>; })}
         {data.map((d, i) => (data.length - 1 - i) % every === 0 && <text key={d.x} x={x(i)} y={H - 6} textAnchor={i === data.length - 1 ? "end" : "middle"} fontSize="12" fill="var(--muted-foreground)">{day(d.x)}</text>)}

@@ -30,7 +30,7 @@ export function SettingsPage() {
           <AIModePanel />
           <Card>
             <h2>Demo data</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Reset removes your enquiries, memos, decisions and rules from this browser and restores the sample workspace.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Reset removes your inquiries, memos, decisions and rules from this browser and restores the sample workspace.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button variant="danger" disabled={!canReset} onClick={() => setConfirm(true)}>Reset demo data</Button>
               <Button variant="outline" onClick={() => update((x) => ({ ...x, onboarding: { ...x.onboarding, dismissed: false } }))}>Show the first-run guide again</Button>

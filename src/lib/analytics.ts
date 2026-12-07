@@ -1,3 +1,4 @@
+import { nextDates } from "./dates";
 import { MATTER_TYPES, SAMPLE_TODAY } from "./data";
 import type { State } from "./db";
 import { receivedMs, slaOf, statusOf } from "./queue";
@@ -32,6 +33,8 @@ export function analytics(s: State, now: number, days = 15) {
     tiers: TIERS.map((t) => ({ label: t, n: count((m) => m.run.triage.tier === t) })),
     types: MATTER_TYPES.map((t) => ({ label: t.label, n: count((m) => m.matterType === t.id) })).sort((a, b) => b.n - a.n),
     conflicts: ["Clear", "Review", "Hard"].map((l) => ({ label: l, n: count((m) => m.run.conflicts.level === l) })),
-    assignees: ["Unassigned", ...s.members.filter((m) => m.role !== "viewer").map((m) => m.name)].map((o) => ({ label: o, n: count((m) => m.assignee === o && isOpen(m)) })),
+    nearest: ([["Already passed", -Infinity, -1], ["Within 14 days", 0, 14], ["15 to 60 days", 15, 60], ["Over 60 days", 61, Infinity], ["No date yet", NaN, NaN]] as const).map(([label, lo, hi]) => ({
+      label, n: count((m) => { const d = nextDates(m.run.triage, m.hearingDate, SAMPLE_TODAY)[0]?.days; return isOpen(m) && (d === undefined ? Number.isNaN(lo) : d >= lo && d <= hi); }),
+    })),
   };
 }

@@ -49,7 +49,7 @@ function Detail({ m }: { m: MatterRec }) {
 
   const share = async () => {
     const url = `${window.location.origin}/share/?d=${encodeShare(summaryOf(m))}`;
-    try { await navigator.clipboard.writeText(url); toast("Share link copied. It holds the check summary, with no names, email or enquiry text."); }
+    try { await navigator.clipboard.writeText(url); toast("Share link copied. It holds the check summary, with no names, email or inquiry text."); }
     catch { window.prompt("Copy this share link", url); }
   };
 
@@ -88,14 +88,14 @@ function Detail({ m }: { m: MatterRec }) {
         <div className="min-w-0 space-y-5 lg:col-start-1 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <MemoCard m={m} edit={edit} />
           <details className="no-print border border-border bg-card px-4">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Summarise the facts with your own model (optional)</summary>
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Summarize the facts with your own model (optional)</summary>
             <div className="space-y-3 pb-5"><AIModePanel /><LiveRun m={m} edit={edit} /></div>
           </details>
         </div>
         <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3">
           <section className="rise border-t-2 border-foreground pt-3">
             <h2>{next?.kind === "hearing" ? "Next: hearing" : "Limitation"}</h2>
-            {next ? <p className="mt-1"><span className="font-display text-4xl" style={{ color: tierColour(t.tier) }}>{next.days < 0 ? `${plural(-next.days, "day")} past` : plural(next.days, "day")}</span><span className="block text-[13px] text-muted-foreground">{next.kind === "hearing" ? "to the hearing on" : next.days < 0 ? "since the sample limitation date," : "to the sample limitation date,"} <span className="whitespace-nowrap">{niceDate(next.date)}</span>, counted from <span className="whitespace-nowrap">{niceDate(SAMPLE_TODAY)}</span></span></p> : <p className="mt-1 text-sm">No date can be computed yet.</p>}
+            {next ? <p className="mt-1"><span className="font-display text-4xl" style={{ color: tierColour(t.tier) }}>{next.days < 0 ? `${plural(-next.days, "day")} past` : plural(next.days, "day")}</span><span className="block text-[13px] text-muted-foreground">{next.kind === "hearing" ? "to the hearing on" : next.days < 0 ? "since the sample limitation date," : "to the sample limitation date,"} <span className="whitespace-nowrap">{niceDate(next.date)}</span>, counted from the sample date, <span className="whitespace-nowrap">{niceDate(SAMPLE_TODAY)}</span></span></p> : <p className="mt-1 text-sm">No date can be computed yet.</p>}
             {later && <p className="mt-2 border-l-2 border-border pl-3 text-sm">Then the {later.kind === "hearing" ? "hearing" : "sample limitation date"}: <span className="whitespace-nowrap">{niceDate(later.date)}</span>, in {plural(later.days, "day")}.</p>}
             <ul aria-label="Urgency reasons" className="mt-2 list-disc space-y-1 pl-5 text-sm">{t.reasons.map((r) => <li key={r} className="break-words">{r}</li>)}</ul>
             <p className="mt-2 text-[13px] text-muted-foreground">{t.basis}</p>
@@ -135,7 +135,7 @@ function Detail({ m }: { m: MatterRec }) {
   );
 }
 
-const STEP_LABEL: Record<string, string> = { intake_check: "Read the enquiry", conflict_check: "Checked for conflicts", deadline_triage: "Dated the urgency", draft_memo: "Drafted the memo" };
+const STEP_LABEL: Record<string, string> = { intake_check: "Read the inquiry", conflict_check: "Checked for conflicts", deadline_triage: "Dated the urgency", draft_memo: "Drafted the memo" };
 
 /** The memo text laid out as a memorandum: title, reference block, numbered headings and lists. Display only. */
 function Typeset({ text }: { text: string }) {
@@ -171,7 +171,7 @@ function FactsCard({ m, edit }: { m: MatterRec; edit: boolean }) {
   const set = (k: Exclude<keyof Facts, "safety">) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
     <section className="border-t-2 border-foreground pt-3">
-      <h2>The enquiry</h2>
+      <h2>The inquiry</h2>
       {editing && edit && !isFrozen(m) ? (
         <form noValidate className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); if (act((x) => editFacts(x, m.id, f), "Checks re-run on the new facts", true)) setEditing(false); }}>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -231,7 +231,7 @@ function MemoCard({ m, edit }: { m: MatterRec; edit: boolean }) {
   return (
     <section className="paper space-y-4 px-5 py-5 sm:px-9 sm:py-8">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2>Draft memo</h2><span className={`stamp ${approved ? "text-ok" : "text-bad"}`}>{approved ? "Approved (demo)" : "Not approved"}</span></div>
-      <p className="text-[13px] text-muted-foreground">{m.run.summarySource === "llm" ? "Fact summary written by your model; the rest is rules." : "Template and an excerpt of the enquiry, not an LLM."}{handWritten(m) ? " Edited by hand." : ""}</p>
+      <p className="text-[13px] text-muted-foreground">{m.run.summarySource === "llm" ? "Fact summary written by your model; the rest is rules." : "Template and an excerpt of the inquiry, not an LLM."}{handWritten(m) ? " Edited by hand." : ""}</p>
       {m.stale && !frozen && (
         <div role="alert" className="space-y-2 rounded-sm border border-warn bg-warn-bg p-3 text-sm">
           <p>The checks changed after this memo was edited. Your text was kept and may be out of date. Approval is blocked until you choose.</p>
@@ -281,7 +281,8 @@ function Gate({ m }: { m: MatterRec }) {
       <h2>Attorney approval</h2>
       {m.decision ? (
         <>
-          <p className="flex flex-wrap items-center gap-2 text-sm"><StatusBadge m={m} />{OUTCOME_LABEL[m.decision.outcome]} by {m.decision.by}, <span className="whitespace-nowrap">{niceStamp(m.decision.at)}</span>. {m.decision.outcome === "approved" ? "Demo: nothing is filed or sent." : "Nothing was sent."}</p>
+          <div><StatusBadge m={m} /></div>
+          <p className="text-sm">{OUTCOME_LABEL[m.decision.outcome]} by {m.decision.by}, <span className="whitespace-nowrap">{niceStamp(m.decision.at)}</span>. {m.decision.outcome === "approved" ? "Demo: nothing is filed or sent." : "Nothing was sent."}</p>
           {m.decision.note && <p className="break-words rounded-sm bg-muted p-3 text-sm">Note: {m.decision.note}</p>}
           <Button variant="outline" className="no-print" disabled={!can} onClick={() => act((x) => reopen(x, m.id), "Decision reopened", true)}>Reopen decision</Button>
         </>
@@ -347,7 +348,7 @@ function LiveRun({ m, edit }: { m: MatterRec; edit: boolean }) {
     setErr(null); setBusy(true);
     const c = new AbortController(); ctl.current = c;
     const sent = facts(m);
-    update((x) => addAudit(x, m.id, "enquiry sent to provider", ai.config!.provider));
+    update((x) => addAudit(x, m.id, "inquiry sent to provider", ai.config!.provider));
     try {
       const run = await liveRun(s, m.id, liveDeps(ai.config, c.signal));
       if (c.signal.aborted) return;
@@ -363,7 +364,7 @@ function LiveRun({ m, edit }: { m: MatterRec; edit: boolean }) {
   const replace = () => { const p = ask!; setAsk(null); if (!p.run) void go(p.memo); else if (facts(latest.current.m) !== p.sent) setErr(CHANGED); else apply(p.run, p.memo); };
   return (
     <div className="space-y-2">
-      <p className="text-sm">This sends the matter type and the enquiry text to the provider you picked. Do not send real client information. Conflicts, dates and urgency stay rules. The summary arrives in one piece; it is not streamed.</p>
+      <p className="text-sm">This sends the matter type and the inquiry text to the provider you picked. Do not send real client information. Conflicts, dates and urgency stay rules. The summary arrives in one piece; it is not streamed.</p>
       {err && <ErrorBox onRetry={start}>{err}</ErrorBox>}
       {busy ? <div className="flex items-center gap-2"><p role="status" className="text-sm">Waiting for your model</p><Button variant="outline" onClick={() => { ctl.current?.abort(); setBusy(false); }}>Cancel</Button></div>
         : <Button disabled={!edit || isFrozen(m)} onClick={start}>Run with my model</Button>}

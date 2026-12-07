@@ -72,7 +72,7 @@ export function QueuePage() {
   return (
     <>
       <PageHeader title="Intake queue" sub="Ranked by urgency. Filter, assign and archive; open a matter to check it and decide."
-        actions={<><Button variant="outline" onClick={exportRows} disabled={!rows.length}><DownloadIcon />Export CSV</Button><Button onClick={() => setAdding(true)} disabled={!edit}><Icon name="plus" size={16} />Add enquiry</Button></>} />
+        actions={<><Button variant="outline" onClick={exportRows} disabled={!rows.length}><DownloadIcon />Export CSV</Button><Button onClick={() => setAdding(true)} disabled={!edit}><Icon name="plus" size={16} />Add inquiry</Button></>} />
       <RoleNote need="edit" />
       <Card className="p-3">
         <div className="relative flex flex-wrap items-end gap-2" onKeyDown={(e) => { if (e.key === "Escape") setMore(false); }}>
@@ -102,7 +102,7 @@ export function QueuePage() {
         )}
       </Card>
       <div className="mt-3">
-        {rows.length === 0 ? <Empty title="No matters match" body="Change the filters, or add an enquiry to see it checked." action={<Button variant="outline" onClick={() => setF(defaultFilters())}>Reset filters</Button>} /> : (
+        {rows.length === 0 ? <Empty title="No matters match" body="Change the filters, or add an inquiry to see it checked." action={<Button variant="outline" onClick={() => setF(defaultFilters())}>Reset filters</Button>} /> : (
           <ul ref={list} aria-label="Matters" className="divide-y divide-border overflow-hidden rounded-sm border border-border bg-card">
             {rows.map((m) => (
               <li key={m.id} className="flex items-stretch gap-1 px-1 sm:px-2">
@@ -130,7 +130,7 @@ export function QueuePage() {
 
 const BLANK: IntakeForm & { safety: boolean } = { name: "", email: "", matterType: "contract", keyDate: "", adverse: "", description: "", hearingDate: "", safety: false };
 function AddIntake({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return <Dialog open={open} onClose={onClose} title="Add an enquiry" wide><AddForm onClose={onClose} /></Dialog>;
+  return <Dialog open={open} onClose={onClose} title="Add an inquiry" wide><AddForm onClose={onClose} /></Dialog>;
 }
 function AddForm({ onClose }: { onClose: () => void }) {
   const { s, update } = useWorkspace();
@@ -143,9 +143,9 @@ function AddForm({ onClose }: { onClose: () => void }) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const r = addIntake(s, form);
-    if (r.error || !r.id) { setErr(r.error ?? "Could not add the enquiry."); return; }
+    if (r.error || !r.id) { setErr(r.error ?? "Could not add the inquiry."); return; }
     update((x) => addIntake(x, form).s);
-    toast("Enquiry added and checked");
+    toast("Inquiry added and checked");
     onClose();
     router.push(`/app/matter/?id=${r.id}`);
   };

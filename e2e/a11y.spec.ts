@@ -31,7 +31,7 @@ for (const scheme of ["light", "dark"] as const) for (const width of [1280, 360]
     await page.keyboard.press("Escape");
     await page.goto("/app/queue/?new=1");
     await expect(page.getByRole("dialog")).toBeVisible();
-    await scan(page, "add enquiry dialog");
+    await scan(page, "add inquiry dialog");
     await page.close();
   });
 }

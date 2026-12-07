@@ -3,14 +3,14 @@
 
 /* LegalIntake identity: cool chancery white and ink, one cobalt. Square corners, hairline rules, a serif for headlines, a case-file motif. Dark is its own deep-midnight design, not an inversion. */
 :root {
-  --background: #f4f6fb; --foreground: #0e1430; --muted: #e4e8f4; --muted-foreground: #475070;
+  color-scheme: light; --background: #f4f6fb; --foreground: #0e1430; --muted: #e4e8f4; --muted-foreground: #475070;
   --card: #ffffff; --border: #c9cfe3; --primary: #2243b6; --primary-foreground: #ffffff;
   --accent: #0a6b86; --ring: #2243b6; --ok: #1b6a3d; --bad: #b01d2c; --warm: #8a5500;
   --hero: #e8ecfa; --hero-line: #cdd5ef; --sheet: #fffefb;
   --sidebar: #e9edf7; --ok-bg: #dcefe2; --warn: #744906; --warn-bg: #f5e8c8; --bad-bg: #f8dee2; --info: #1f3596; --info-bg: #dfe5f8;
 }
 .dark {
-  --background: #090d1c; --foreground: #e7eaf7; --muted: #141a33; --muted-foreground: #9aa4c8;
+  color-scheme: dark; --background: #090d1c; --foreground: #e7eaf7; --muted: #141a33; --muted-foreground: #9aa4c8;
   --card: #0e1327; --border: #252d4d; --primary: #9db2ff; --primary-foreground: #0a0f24;
   --accent: #6ed0e8; --ring: #9db2ff; --ok: #6fe0a0; --bad: #ff8d98; --warm: #f0bd5a;
   --hero: #111836; --hero-line: #1f2950; --sheet: #121830;
@@ -25,6 +25,7 @@
   --font-display: var(--font-caslon), Georgia, serif;
   --font-mono: var(--font-redhat-mono), ui-monospace, monospace;
 }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-variant-numeric: lining-nums; }
 h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 400; letter-spacing: -.005em; font-variant-numeric: lining-nums; }
 h2 { font-size: 1.3rem; line-height: 1.2; }

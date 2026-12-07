@@ -45,7 +45,7 @@ export type Intake = {
 DEFAULT_RULES.list = CLIENTS;
 export const INTAKES: Intake[] = [
   { id: "S-01", received: "2026-12-01 07:40", name: "Joanna Reyes", email: "joanna.reyes@mailbox.example", matterType: "injury", keyDate: "2024-12-09", adverse: "Gannet Freight Services", hearingDate: "", safety: false, sample: true,
-    description: "On 9 December 2024 a delivery lorry reversed into me in the car park of my workplace. I broke my wrist and was off work for eleven weeks. The driver's employer has stopped answering my emails. I have the hospital letters and a photo of the lorry's number plate." },
+    description: "On 9 December 2024 a delivery truck reversed into me in the parking lot of my workplace. I broke my wrist and was off work for eleven weeks. The driver's employer has stopped answering my emails. I have the hospital letters and a photo of the truck's number plate." },
   { id: "S-02", received: "2026-12-01 08:05", name: "Tomasz Wren", email: "tomasz@harborlanebakery.example", matterType: "contract", keyDate: "2026-09-14", adverse: "Orchard & Vale Foods", hearingDate: "", safety: false, sample: true,
     description: "Orchard & Vale agreed in writing to buy 400 loaves a week from my bakery and stopped ordering in September without notice. I want to know whether I can claim for the lost orders and the flour I had already bought." },
   { id: "S-03", received: "2026-12-01 08:32", name: "Ayesha Moyo", email: "ayesha.moyo@mailbox.example", matterType: "employment", keyDate: "2026-10-30", adverse: "Tesselate Retail Limited", hearingDate: "", safety: false, sample: true,

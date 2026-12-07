@@ -104,13 +104,13 @@ export function addIntake(s: State, f: IntakeForm & { safety: boolean }): Result
   if (!allowed(s, "edit")) return fail(s, DENIED);
   const err = validateIntake(f, SAMPLE_TODAY);
   if (err) return fail(s, err);
-  if (s.order.filter((i) => s.matters[i].custom).length >= MAX_CUSTOM) return fail(s, `This demo keeps at most ${MAX_CUSTOM} enquiries of your own.`);
+  if (s.order.filter((i) => s.matters[i].custom).length >= MAX_CUSTOM) return fail(s, `This demo keeps at most ${MAX_CUSTOM} inquiries of your own.`);
   const id = `C-${s.nextId}`, at = nowIso(s);
   const i: Intake = { id, received: at.slice(0, 16).replace("T", " "), name: f.name.trim(), email: f.email.trim().toLowerCase(), matterType: f.matterType as MatterTypeId, keyDate: f.keyDate, adverse: f.adverse.trim(), description: f.description.trim(), hearingDate: f.hearingDate, safety: f.safety, sample: false };
   const rec = { ...makeRec(i, s), custom: true };
   let n: State = { ...s, nextId: s.nextId + 1, matters: { ...s.matters, [id]: rec }, order: [id, ...s.order] };
-  n = addAudit(n, id, "enquiry added and checked", `${rec.run.triage.tier} · conflict ${rec.run.conflicts.level}`);
-  return { s: addNotice(n, `New ${rec.run.triage.tier} enquiry`, `${i.name} · conflict ${rec.run.conflicts.level}`, `/app/matter/?id=${id}`), id };
+  n = addAudit(n, id, "inquiry added and checked", `${rec.run.triage.tier} · conflict ${rec.run.conflicts.level}`);
+  return { s: addNotice(n, `New ${rec.run.triage.tier} inquiry`, `${i.name} · conflict ${rec.run.conflicts.level}`, `/app/matter/?id=${id}`), id };
 }
 export function assign(s: State, ids: string[], assignee: string): Result {
   if (!allowed(s, "edit")) return fail(s, DENIED);

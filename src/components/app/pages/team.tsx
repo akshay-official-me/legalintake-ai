@@ -8,7 +8,7 @@ import { ROLE_LABEL, addAudit, me, type Role } from "@/lib/db";
 import { RoleNote } from "../parts";
 import { useAct, useWorkspace } from "../workspace";
 
-const HELP: Record<Role, string> = { admin: "Everything, including rules, the conflicts list, team, keys and reset.", attorney: "Everything on matters, including the approval gate.", paralegal: "Take enquiries in, edit facts and drafts, assign and archive. Cannot decide.", viewer: "Read only." };
+const HELP: Record<Role, string> = { admin: "Everything, including rules, the conflicts list, team, keys and reset.", attorney: "Everything on matters, including the approval gate.", paralegal: "Take inquiries in, edit facts and drafts, assign and archive. Cannot decide.", viewer: "Read only." };
 const ROLES = Object.keys(ROLE_LABEL) as Role[];
 export function TeamPage() {
   const { s, update } = useWorkspace();

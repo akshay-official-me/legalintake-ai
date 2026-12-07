@@ -12,7 +12,7 @@ export function DocketHead({ today, side }: { today: string; side: string }) {
   return (
     <div aria-hidden className={`${cols} border-b border-foreground pb-1.5 text-xs text-muted-foreground sm:text-[13px]`}>
       <span className="hidden lg:block">Matter</span>
-      <span className="flex justify-between"><span>Today, {at(0)}</span><span>{at(30)}</span><span>{at(60)}</span><span>{at(SPAN)}</span></span>
+      <span className="flex justify-between"><span>Sample date, {at(0)}</span><span>{at(30)}</span><span>{at(60)}</span><span>{at(SPAN)}</span></span>
       <span className="hidden lg:block">{side}</span>
     </div>
   );
