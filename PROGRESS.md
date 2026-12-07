@@ -13,3 +13,4 @@ Unverified: BYOK against a real provider (mock only), WebKit, Lighthouse, screen
 Verified (5 Dec 2026 UTC): redesign live and matches the local build's markup; tests green locally; /data/brand/demo-screens retaken from live. Design QA re-score pending.
 Design QA 7.6 fixes (6 Dec UTC): hearing leads when sooner (lib/dates.ts), one date format, pinned decision bar + Actions menu below lg/sm, charts drawn at real width, gridlines clear of labels. State key v3.
 Verified live (6 Dec IST): Design QA fixes deployed and checked in Chromium at 1280/360; demo screens retaken. QA re-score pending.
+Design QA 7 Dec (7.9) fixes: all 5 items, 4ab8fbc, deployed and checked live in Chromium 1280/360 light/dark. Also US spelling (inquiry), state key v4. Gates: 68 unit, 33 e2e + axe. QA re-score pending.
