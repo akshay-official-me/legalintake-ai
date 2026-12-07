@@ -11,13 +11,13 @@ export const MEMBERS: Member[] = [
 
 // [type, opposing party, days from key date to the sample "today", text]
 const PAST: [MatterTypeId, string, number, string][] = [
-  ["employment", "Fenwick Catering Co", 40, "My shifts were cut to nothing after I asked about holiday pay. I have the rota screenshots and the messages from my supervisor."],
+  ["employment", "Fenwick Catering Co", 40, "My shifts were cut to nothing after I asked about vacation pay. I have the schedule screenshots and the messages from my supervisor."],
   ["contract", "Ashgrove Print Works", 120, "We paid a deposit for printed packaging that never arrived and the printer has stopped returning calls. I have the invoice and bank record."],
-  ["tenancy", "Millbank Lettings", 65, "My deposit has not been returned two months after I moved out and the agent says there was damage that was there when I moved in."],
-  ["injury", "Cobalt Leisure Centres", 300, "I slipped on an unmarked wet floor at the leisure centre and injured my knee. A member of staff filled in an accident form."],
+  ["tenancy", "Millbank Property Management", 65, "My deposit has not been returned two months after I moved out and the property manager says there was damage that was there when I moved in."],
+  ["injury", "Cobalt Recreation Centers", 300, "I slipped on an unmarked wet floor at the recreation center and injured my knee. A staff member filled out an accident report."],
   ["defamation", "A former business partner", 20, "A former partner posted claims that I stole from the company in a trade group with several hundred members. I saved screenshots."],
-  ["immigration", "State Immigration Agency (sample)", 9, "My visa extension was refused and the letter mentions an appeal. I need help understanding the next step and the documents required."],
-  ["contract", "Penhallow Logistics", 200, "Penhallow lost a pallet of our stock in transit and refuses to cover it. The consignment note is signed by their driver."],
+  ["immigration", "State Immigration Agency (sample)", 9, "My visa extension was denied and the letter mentions an appeal. I need help understanding the next step and the documents required."],
+  ["contract", "Penhallow Logistics", 200, "Penhallow lost a pallet of our stock in transit and refuses to cover it. The delivery receipt is signed by their driver."],
   ["employment", "Corvane Holdings", 80, "I was passed over and then dismissed shortly after telling my manager I was pregnant. I have the review documents from before and after."],
 ];
 const WHO = ["Ines Albuquerque", "Rafael Kowalczyk", "Hana Suzuki", "Marek Dolan", "Bettina Krause", "Yusuf Demir", "Clara Voss", "Anton Petrov", "Priya Raman", "Callum Reid", "Sofia Marchetti", "Idris Bello", "Greta Lindqvist", "Owen Pritchard", "Amara Nwosu", "Felix Brandt", "Maeve Donnelly", "Nikos Andreou"];
@@ -52,7 +52,7 @@ export function seedState(): State {
   return {
     ...s, me: null, clockOrigin: Date.now(), audit, onboarding: { dismissed: false, steps: {} },
     notices: [
-      { id: 2, at: "2026-12-01T12:55:00.000Z", title: "Hearing in 9 days", body: "Lena Hartmann has a listed possession hearing (sample).", href: "/app/matter/?id=S-05", read: false },
+      { id: 2, at: "2026-12-01T12:55:00.000Z", title: "Hearing in 9 days", body: "Lena Hartmann has a scheduled eviction hearing (sample).", href: "/app/matter/?id=S-05", read: false },
       { id: 1, at: "2026-12-01T09:00:00.000Z", title: "Hard conflict", body: "Tomasz Wren names a current client as the opposing party.", href: "/app/matter/?id=S-02", read: false },
     ],
   };

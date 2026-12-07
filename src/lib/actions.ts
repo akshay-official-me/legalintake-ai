@@ -1,5 +1,5 @@
 // Every state change, as pure functions. Each one checks the signed-in role itself, so a hidden button is not the only guard.
-import { demoRun, runIntake, type Deps, type Run } from "./agent";
+import { demoRun, runIntake, type Deps, type Run, finalMemo } from "./agent";
 import { matchName, normalise } from "./conflicts";
 import { SAMPLE_TODAY, type ClientEntry, type Intake, type MatterTypeId, type Rules } from "./data";
 import { MAX_CUSTOM, MAX_LIST, MAX_MEMO, OUTCOME_LABEL, addAudit, addNotice, allowed, markStep, me, nowIso, validateApproval, validateIntake, validateRules, type IntakeForm, type MatterRec, type Outcome, type State } from "./db";
@@ -89,7 +89,7 @@ export function decide(s: State, id: string, outcome: Outcome, checks: Checks = 
     const err = validateApproval({ memo: m.memo, attorney: who.name, note: m.note, conflict: m.run.conflicts.level, hasDeadline: m.run.triage.limitation !== null || m.hearingDate !== "", stale: !!m.stale, incomplete: m.run.triage.tier === "Incomplete", ...checks });
     if (err) return fail(s, err);
   }
-  const d = { outcome, by: who.name, at: nowIso(s), note: m.note.trim(), ...(outcome === "approved" ? { memo: m.memo } : {}) };
+  const d = { outcome, by: who.name, at: nowIso(s), note: m.note.trim(), ...(outcome === "approved" ? { memo: finalMemo(m.memo) } : {}) };
   const n = addAudit(put(s, { ...m, decision: d }), id, OUTCOME_LABEL[outcome].toLowerCase(), outcome === "approved" ? "Demo: saved in this browser only, nothing is sent." : "Nothing saved or sent.");
   return { s: markStep(n, "decide") };
 }

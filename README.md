@@ -15,7 +15,7 @@ Live: https://legalintake-ai.pages.dev (open the demo, pick a sample role, no pa
 - **Analytics** and a 90-day docket from the sample data.
 - **Rules**: thresholds, illustrative periods, spelling tolerance and the conflicts list, with preview before apply.
 - Command palette (Ctrl/⌘K), undo that reverses only its own action, persistence in localStorage, light/dark, 360px layout.
-- **Simulated and labelled so**: team, billing, integrations, API keys and the activity log. Role permissions are enforced in the browser only.
+- **Simulated and labeled so**: team, billing, integrations, API keys and the activity log. Role permissions are enforced in the browser only.
 
 ## Honest about what is real
 | Part | What it is |

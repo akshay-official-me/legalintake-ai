@@ -2,7 +2,7 @@ import { CLIENTS, type ClientEntry } from "./data";
 export type Level = "Clear" | "Review" | "Hard";
 export type Hit = { party: string; entry: ClientEntry; how: "exact" | "similar"; level: "Info" | "Review" | "Hard"; reason: string };
 export type ConflictResult = { level: Level; hits: Hit[]; checked: string[]; unchecked?: string[] };
-const SUFFIX = new Set(["ltd", "limited", "llp", "llc", "inc", "gmbh", "plc", "co", "corp", "the"]);
+const SUFFIX = new Set(["ltd", "limited", "llp", "llc", "inc", "incorporated", "gmbh", "plc", "co", "corp", "the"]);
 
 export const normalise = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter((t) => t && !SUFFIX.has(t)).join(" ");

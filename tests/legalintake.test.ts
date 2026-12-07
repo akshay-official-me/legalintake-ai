@@ -290,3 +290,14 @@ describe("Design QA 7 Dec", () => {
     expect(step.input).toContain("no safety concern flagged");
   });
 });
+
+describe("approved memo", () => {
+  it("drops the draft title on approval and keeps it on the working draft", async () => {
+    const { finalMemo } = await import("../src/lib/agent");
+    const { seedState } = await import("../src/lib/seed");
+    const approved = Object.values(seedState().matters).filter((m) => m.decision?.outcome === "approved");
+    expect(approved.length).toBeGreaterThan(0);
+    for (const m of approved) { expect(m.decision!.memo).not.toContain("DRAFT"); expect(m.memo).toContain("DRAFT FOR ATTORNEY REVIEW"); }
+    expect(finalMemo("My own title\nbody")).toBe("My own title\nbody");
+  });
+});

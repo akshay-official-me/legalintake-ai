@@ -68,6 +68,8 @@ export function buildMemo(i: Intake, summary: string, t: Triage, c: ConflictResu
   ].join("\n");
 }
 
+/** The approved copy drops the draft marker from its title; the working draft keeps it. */
+export const finalMemo = (memo: string) => memo.replace(/^MEMORANDUM \(DRAFT FOR ATTORNEY REVIEW\)/, "MEMORANDUM");
 export type Ctx = { rules?: Rules; partner?: string };
 /** Every check except the summary is rules. The summary is passed in, so a demo run can be built synchronously. */
 export function assemble(i: Intake, s: { text: string; source: "heuristic" | "llm" }, mode: "demo" | "live", ctx: Ctx = {}): Run {

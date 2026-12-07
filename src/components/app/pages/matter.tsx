@@ -54,7 +54,7 @@ function Detail({ m }: { m: MatterRec }) {
   };
 
   return (
-    <div className="space-y-4 pb-36 lg:pb-0">
+    <div className="space-y-4 pb-36 lg:pb-20">
       <p className="print-only num text-xs">LegalIntake AI portfolio demo · SAMPLE data · not legal advice · status: {m.decision ? OUTCOME_LABEL[m.decision.outcome] : "NOT APPROVED"}</p>
       <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]">
         <p><Link href="/app/" className="inline-flex min-h-11 items-center underline underline-offset-4">← Docket</Link><span className="num ml-3 text-muted-foreground">{m.id}</span></p>
@@ -81,7 +81,7 @@ function Detail({ m }: { m: MatterRec }) {
       </div>
       <RoleNote need="decide" />
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[19rem_minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr] xl:grid-cols-[19rem_minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-5 lg:col-start-1 xl:row-start-1">
           <FactsCard m={m} edit={edit} />
         </div>
@@ -92,7 +92,7 @@ function Detail({ m }: { m: MatterRec }) {
             <div className="space-y-3 pb-5"><AIModePanel /><LiveRun m={m} edit={edit} /></div>
           </details>
         </div>
-        <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3">
+        <div className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3 xl:row-span-2">
           <section className="rise border-t-2 border-foreground pt-3">
             <h2>{next?.kind === "hearing" ? "Next: hearing" : "Limitation"}</h2>
             {next ? <p className="mt-1"><span className="font-display text-4xl" style={{ color: tierColour(t.tier) }}>{next.days < 0 ? `${plural(-next.days, "day")} past` : plural(next.days, "day")}</span><span className="block text-[13px] text-muted-foreground">{next.kind === "hearing" ? "to the hearing on" : next.days < 0 ? "since the sample limitation date," : "to the sample limitation date,"} <span className="whitespace-nowrap">{niceDate(next.date)}</span>, counted from the sample date, <span className="whitespace-nowrap">{niceDate(SAMPLE_TODAY)}</span></span></p> : <p className="mt-1 text-sm">No date can be computed yet.</p>}
@@ -230,7 +230,7 @@ function MemoCard({ m, edit }: { m: MatterRec; edit: boolean }) {
   const shown = approved ? m.decision!.memo ?? "" : m.memo;
   return (
     <section className="paper space-y-4 px-5 py-5 sm:px-9 sm:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2>Draft memo</h2><span className={`stamp ${approved ? "text-ok" : "text-bad"}`}>{approved ? "Approved (demo)" : "Not approved"}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2>{approved ? "Memo" : "Draft memo"}</h2><span className={`stamp ${approved ? "text-ok" : "text-bad"}`}>{approved ? "Approved (demo)" : "Not approved"}</span></div>
       <p className="text-[13px] text-muted-foreground">{m.run.summarySource === "llm" ? "Fact summary written by your model; the rest is rules." : "Template and an excerpt of the inquiry, not an LLM."}{handWritten(m) ? " Edited by hand." : ""}</p>
       {m.stale && !frozen && (
         <div role="alert" className="space-y-2 rounded-sm border border-warn bg-warn-bg p-3 text-sm">
@@ -271,6 +271,7 @@ function Gate({ m }: { m: MatterRec }) {
   const basis = JSON.stringify([m.run.conflicts, m.run.triage, m.hearingDate, !!m.decision, m.archived]);
   const [seen, setSeen] = useState(basis);
   if (seen !== basis) { setSeen(basis); setAck(false); setVerified(false); setErr(null); }
+  const blocked = m.archived ? "Archived: restore to decide" : !can ? "An attorney decides" : level === "Hard" ? "Hard conflict: cannot approve" : "";
   const go = (o: Outcome) => {
     const r = decide(s, m.id, o, { ackConflict: ack, verifiedDates: verified });
     setErr(r.error ?? null);
@@ -296,7 +297,7 @@ function Gate({ m }: { m: MatterRec }) {
           <p className="text-xs text-muted-foreground">{can ? `Decisions are recorded as ${me(s)!.name}.` : "Only an attorney or partner can decide."}</p>
           {m.archived && <p className="rounded-sm bg-muted p-3 text-sm">Archived: no decision can be made. Restore it first, which re-runs the checks.</p>}
           {err && <p role="alert" className="text-sm text-bad">{err}</p>}
-          <div className="no-print flex flex-wrap gap-2">
+          <div className="no-print flex flex-wrap gap-2 lg:hidden">
             <Button disabled={!can || m.archived || level === "Hard" || !!m.stale} onClick={() => go("approved")}><CheckIcon />Approve memo</Button>
             <Button variant="outline" disabled={!can || m.archived} onClick={() => go("info")}>Ask for more information</Button>
             <Button variant="danger" disabled={!can || m.archived} onClick={() => go("declined")}>Decline</Button>
@@ -304,21 +305,35 @@ function Gate({ m }: { m: MatterRec }) {
         </>
       )}
     </Card>
-      <div role="region" aria-label="Decision bar" className="no-print fixed inset-x-0 bottom-0 z-30 border-t-2 border-foreground bg-card px-3 pb-3 pt-1.5 shadow-[0_-12px_30px_-20px_rgb(14_20_48/.55)] lg:hidden">
-        {m.decision || m.archived || !can || level === "Hard" ? (
-          <div className="flex items-center justify-between gap-3 pt-1.5">
-            <p className="text-sm font-semibold">{m.decision ? OUTCOME_LABEL[m.decision.outcome] : m.archived ? "Archived: restore to decide" : !can ? "An attorney decides" : "Hard conflict: cannot approve"}</p>
-            <Button variant="outline" onClick={toCard}>{m.decision ? "View decision" : "Open approval"}</Button>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-x-4 text-sm">
-              {level === "Review" && <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={ack} onChange={(e) => { setErr(null); setAck(e.target.checked); }} />Conflict reviewed</label>}
-              {hasDate && <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={verified} onChange={(e) => { setErr(null); setVerified(e.target.checked); }} />Dates checked</label>}
+      <div role="region" aria-label="Decision bar" className="no-print fixed inset-x-0 bottom-0 z-30 border-t-2 border-foreground bg-card px-3 pb-3 pt-1.5 shadow-[0_-12px_30px_-20px_rgb(14_20_48/.55)] lg:py-2.5">
+        <div className="mx-auto max-w-[90rem] lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-x-5 lg:gap-y-2 lg:px-3">
+          {m.decision ? (
+            <div className="flex items-center justify-between gap-3 pt-1.5 lg:w-full lg:pt-0">
+              <p className="text-sm font-semibold">{OUTCOME_LABEL[m.decision.outcome]}<span className="hidden font-normal text-muted-foreground lg:inline"> · {m.id} {m.name}</span></p>
+              <Button variant="outline" onClick={toCard}>View decision</Button>
             </div>
-            <div className="flex gap-2"><Button className="flex-1" disabled={!!m.stale} onClick={() => go("approved")}><CheckIcon />Approve</Button><Button variant="outline" onClick={toCard}>Note, more options</Button></div>
-          </>
-        )}
+          ) : (
+            <>
+              <p className="hidden min-w-0 text-sm lg:mr-auto lg:block"><span className="font-semibold">{m.id} {m.name}</span>{blocked && <span className="text-muted-foreground"> · {blocked}</span>}</p>
+              {blocked ? (
+                <div className="flex items-center justify-between gap-3 pt-1.5 lg:hidden"><p className="text-sm font-semibold">{blocked}</p><Button variant="outline" onClick={toCard}>Open approval</Button></div>
+              ) : (
+                <div className="flex flex-wrap gap-x-4 text-sm">
+                  {level === "Review" && <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={ack} onChange={(e) => { setErr(null); setAck(e.target.checked); }} />Conflict reviewed</label>}
+                  {hasDate && <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={verified} onChange={(e) => { setErr(null); setVerified(e.target.checked); }} />Dates checked</label>}
+                </div>
+              )}
+              <div className={`${blocked ? "hidden lg:flex" : "flex"} gap-2`}>
+                <Button className="flex-1 lg:flex-none" disabled={!can || m.archived || level === "Hard" || !!m.stale} onClick={() => go("approved")}><CheckIcon /><span>Approve<span className="hidden lg:inline">{" "}memo</span></span></Button>
+                <Button variant="outline" className="lg:hidden" onClick={toCard}>Note, more options</Button>
+                <span className="hidden lg:contents">
+                  <Button variant="outline" disabled={!can || m.archived} onClick={() => go("info")}>Ask for more information</Button>
+                  <Button variant="danger" disabled={!can || m.archived} onClick={() => go("declined")}>Decline</Button>
+                </span>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -66,3 +66,6 @@ mark.evidence.party { border: 1px solid var(--accent); border-bottom-width: 2px;
   main { max-width: none !important; padding: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* Toasts sit above the pinned decision bar, never on its buttons. */
+body:has([aria-label="Decision bar"]) [aria-label="Notifications"] { bottom: 8.5rem; }
+@media (min-width: 64rem) { body:has([aria-label="Decision bar"]) [aria-label="Notifications"] { bottom: 5rem; } }

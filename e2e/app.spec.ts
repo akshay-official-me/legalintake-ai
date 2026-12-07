@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const KEY = "legalintake:v4";
+const KEY = "legalintake:v5";
 const signIn = async (page: Page, who = "Marguerite Hale") => {
   await page.goto("/signin/");
   await page.getByRole("button", { name: new RegExp(`Continue as ${who}`) }).click();
@@ -408,4 +408,15 @@ test("lists show readable dates, not raw ISO", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.locator("main").innerText()).not.toMatch(/\d{4}-\d\d-\d\d/);
   }
+});
+
+test("on a laptop screen Approve memo is pinned in view, and approval removes the draft title", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signIn(page);
+  await matter(page, "S-05");
+  await expect(approve(page)).toBeInViewport();
+  await page.getByRole("region", { name: "Decision bar" }).getByLabel("Dates checked").check();
+  await approve(page).click();
+  await expect(page.getByText("Approved (demo)")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("DRAFT FOR ATTORNEY REVIEW");
 });
