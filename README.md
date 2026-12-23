@@ -64,7 +64,7 @@ curl -sI https://<host>/ | grep -iE "^HTTP|content-security-policy|x-frame-optio
 Expect HTTP 200 and all three headers; retry once on a 5xx.
 
 ## License
-MIT. Built by Akshay Kumar, available for freelance AI and full-stack work.
+MIT. Built by [Akshay Kumar](https://akshay.ceo/), available for freelance AI and full-stack work. Case study: [akshay.ceo/works/legalintake-ai](https://akshay.ceo/works/legalintake-ai/).
 
 ## Auto-deploy
 

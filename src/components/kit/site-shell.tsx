@@ -23,7 +23,7 @@ export function SiteShell({ name, tagline, repo, children }: { name: string; tag
       </header>
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
       <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-        Built by Akshay Kumar — available for freelance AI &amp; full-stack projects. Open-source (MIT) portfolio demo.
+        Built by <a className="inline-flex min-h-11 items-center underline" href="https://akshay.ceo/" target="_blank" rel="noopener">Akshay Kumar</a> — available for freelance AI &amp; full-stack projects. Open-source (MIT) portfolio demo.
       </footer>
     </>
   );
